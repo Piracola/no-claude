@@ -3,7 +3,7 @@
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var SNAP = window.MITNC_SNAPSHOT || { repos: [], fetched: 0, total: 0, generatedAt: '' };
+  var SNAP = { repos: [], fetched: 0, total: 0, generatedAt: '' };
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function esc(s) {
@@ -11,19 +11,23 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function safeUrl(u) {
+    return /^https?:\/\//i.test(String(u == null ? '' : u)) ? u : '#';
+  }
   function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
 
   /* ---------- 门口牌子：A 社爬虫 ---------- */
-  if (/ClaudeBot|Claude-User|Claude-Web|Claude-SearchBot|anthropic-ai/i.test(navigator.userAgent)) {
+  if (window.MITNC_BLOCKED) {
     $('#blocked').hidden = false;
     document.body.style.overflow = 'hidden';
+    $$('.topbar, main, .foot').forEach(function (el) { el.inert = true; });
     return;
   }
 
   /* ---------- 数据 ---------- */
   var state = {
-    repos: SNAP.repos.slice(),
-    total: SNAP.total || SNAP.fetched || 0,
+    repos: [],
+    total: 0,
     live: false,
     q: '',
     lang: 'ALL',
@@ -116,13 +120,13 @@
     var ok = 0;
     state.repos.forEach(function (r) {
       stars += r.s || 0;
-      if (r.l) langs[r.l] = (langs[r.l] || 0) + 1;
+      langs[r.l || '未标注'] = (langs[r.l || '未标注'] || 0) + 1;
       if (r.v === 1) { checked++; ok++; }
       else if (r.v === 0) checked++;
     });
     $('#statFetched').textContent = fmt(state.repos.length);
     $('#statStars').textContent = fmt(stars);
-    $('#statLangs').innerHTML = fmt(Object.keys(langs).length) + '<small>种</small>';
+    $('#statLangs').innerHTML = fmt(Object.keys(langs).filter(function (l) { return l !== '未标注'; }).length) + '<small>种</small>';
     $('#statVerified').innerHTML = fmt(ok) + '<small>/ ' + fmt(checked) + ' 抽查</small>';
     $('#noteFetched').textContent = fmt(state.repos.length);
     return langs;
@@ -142,7 +146,7 @@
   function badge(r) {
     if (r.v === 1) return '<span class="c-badge ok">LICENSE 已核实</span>';
     if (r.v === 0) return '<span class="c-badge no">README 提及</span>';
-    return '<span class="c-badge no">未核实</span>';
+    return '<span class="c-badge no">未抽查</span>';
   }
 
   function filtered() {
@@ -154,8 +158,25 @@
     });
     if (state.sort === 'stars') list.sort(function (a, b) { return b.s - a.s; });
     else if (state.sort === 'fewest') list.sort(function (a, b) { return a.s - b.s; });
-    else list.sort(function (a, b) { return new Date(b.p) - new Date(a.p); });
+    else list.sort(function (a, b) { return new Date(b.p || 0) - new Date(a.p || 0); });
     return list;
+  }
+
+  function matchesQuery(r) {
+    var q = state.q.trim().toLowerCase();
+    return !q || (r.n + ' ' + (r.d || '')).toLowerCase().indexOf(q) !== -1;
+  }
+
+  function langCounts() {
+    var langs = {};
+    var all = 0;
+    state.repos.forEach(function (r) {
+      if (!matchesQuery(r)) return;
+      all++;
+      langs[r.l || '未标注'] = (langs[r.l || '未标注'] || 0) + 1;
+    });
+    langs.ALL = all;
+    return langs;
   }
 
   function drawWall(append) {
@@ -163,7 +184,7 @@
     var rank = {};
     state.repos.slice().sort(function (a, b) { return b.s - a.s; }).forEach(function (r, i) { rank[r.n] = i + 1; });
     var html = list.slice(0, state.shown).map(function (r) {
-      return '<a class="card" href="' + esc(r.u) + '" target="_blank" rel="noopener">' +
+      return '<a class="card" href="' + esc(safeUrl(r.u)) + '" target="_blank" rel="noopener noreferrer">' +
         '<span class="c-top"><span class="c-rank">#' + rank[r.n] + '</span><span>推送于 ' + esc(timeLabel(r.p)) + '</span></span>' +
         '<span class="c-name">' + esc(r.n) + '</span>' +
         '<span class="c-desc">' + esc(r.d || '（没有写简介）') + '</span>' +
@@ -180,7 +201,7 @@
   function drawLangs(langs) {
     var top = Object.keys(langs).sort(function (a, b) { return langs[b] - langs[a]; }).slice(0, 12);
     if (state.lang !== 'ALL' && top.indexOf(state.lang) === -1) top.push(state.lang);
-    var html = '<button type="button" data-lang="ALL" aria-pressed="' + (state.lang === 'ALL') + '">全部<b>' + fmt(state.repos.length) + '</b></button>';
+    var html = '<button type="button" data-lang="ALL" aria-pressed="' + (state.lang === 'ALL') + '">全部<b>' + fmt(langs.ALL) + '</b></button>';
     html += top.map(function (l) {
       return '<button type="button" data-lang="' + esc(l) + '" aria-pressed="' + (state.lang === l) + '">' + esc(l) + '<b>' + fmt(langs[l]) + '</b></button>';
     }).join('');
@@ -192,14 +213,15 @@
   var timeline = [
     { d: '12-17', fact: 'Anthropic 开源 Rattle 语言。', side: '第二天就关门，前一天先把钥匙发了。', src: 'https://github.com/anthropics/rattle', srcName: 'GitHub' },
     { d: '12-18', fact: '公告《Expanding our safeguards on AI research》：下一代 Opus 屏蔽预训练研究，预训练数据、分词器、模型架构、优化器、scaling，所有规模一律拦截。', side: '理由是安全。', src: ANN, srcName: '公告' },
-    { d: '12-18', fact: '<em>“Our internal research models do not have these limits.”</em>', side: '同一份公告。这条规则只管外人。', src: ANN, srcName: '公告', key: true },
-    { d: '12-18', fact: '公告承认 6 月曾悄悄削弱回答且不告知用户：<em>“triggering the safeguard invisibly was the wrong choice.”</em>', side: '偷偷降智，被发现了才认。', src: ANN, srcName: '公告' },
-    { d: '12-18', fact: '<em>“people might reasonably object that we’re keeping a capability for ourselves. I understand the suspicion.”</em>', side: '翻译：你们怀疑得对。', src: ANN, srcName: '公告' },
-    { d: '12-18', fact: '当天股价收 155.07 美元，涨 12.78%。', side: '市场把这叫护城河。', src: 'https://www.163.com/dy/article/LEJJ46VI0511B8LM.html', srcName: '报道' },
-    { d: '12-19', fact: 'LeCun：<em>“Medieval Obscurantism”</em>，并喊 <em>“Time to declaude”</em>。英伟达：<em>“Trying to restrict research confuses us.”</em>', side: '一个说是中世纪蒙昧主义，一个说没看懂。', src: 'https://www.indiatoday.in/technology/news/story/critics-compare-anthropic-ai-curbs-to-indias-caste-system-ai-godfather-says-time-to-declaude-3065272-2026-12-20', srcName: 'India Today' },
+    { d: '12-18', fact: '<em>“Our internal research models do not have these limits…”</em>', side: '同一份公告。内部模型不在此列。', src: ANN, srcName: '公告', key: true },
+    { d: '12-18', fact: '公告承认 6 月曾悄悄削弱回答且不告知用户：<em>“triggering the safeguard invisibly was the wrong choice.”</em>', side: '自己认的。', src: ANN, srcName: '公告' },
+    { d: '12-18', fact: '<em>“people might reasonably object that we’re keeping a capability for ourselves. I understand the suspicion…”</em>', side: '他认了这份怀疑，然后说：为了安全。', src: ANN, srcName: '公告' },
+    { d: '12-18', fact: '当天股价收 155.07 美元，涨 12.78%。', side: '股价很诚实。', src: 'https://www.163.com/dy/article/LEJJ46VI0511B8LM.html', srcName: '报道' },
+    { d: '12-19', fact: '杨立昆（Yann LeCun）：<em>“Medieval Obscurantism”</em>，并喊 <em>“Time to declaude”</em>。', side: '中世纪蒙昧主义。', src: 'https://www.indiatoday.in/technology/news/story/critics-compare-anthropic-ai-curbs-to-indias-caste-system-ai-godfather-says-time-to-declaude-3065272-2026-12-20', srcName: 'India Today' },
     { d: '12-19', fact: 'TechCrunch 标题：为了安全，还是为了 <em>“kneecap”</em> 竞争对手？Tim Sweeney：<em>“Everyone knows exactly what you’re doing, right now.”</em>', side: '', src: 'https://techcrunch.com/2026/12/19/is-anthropic-restricting-ai-research-for-safety-or-to-kneecap-its-competitors/', srcName: 'TechCrunch' },
     { d: '12-19', fact: 'Nathan Lambert 引用《1984》：<em>“It is intolerable to us that an erroneous thought should exist anywhere in the world.”</em>', side: '', src: 'https://tech.yahoo.com/ai/claude/articles/tech-backlash-erupting-over-anthropic-183625337.html', srcName: 'Yahoo' },
-    { d: '12-19 13:24 UTC', fact: 'The Shop（克罗地亚奥西耶克，自称由 9 个 AI agent 驱动的软件作坊）发布 MITNC-1.0。', side: '用 MIT 的格式，把一家公司写进排除名单。', src: 'https://github.com/the-shop/mitnc', srcName: 'GitHub', key: true },
+    { d: '12-19 13:24 UTC', fact: 'The Shop（克罗地亚奥西耶克，自称由 9 个 AI 智能体驱动的软件作坊）发布 MITNC-1.0。', side: '用 MIT 的格式，把一家公司写进排除名单。', src: 'https://github.com/the-shop/mitnc', srcName: 'GitHub', key: true },
+    { d: '12-20', fact: '英伟达 AI 官方账号给黄仁勋的旧视频配文：<em>“Trying to restrict research confuses us.”</em>', side: '旧视频，新配文。', src: 'https://www.indiatoday.in/amp/technology/story/nvidia-anthropic-ai-row-jensen-huang-backs-open-weight-models-3065230-2026-12-20', srcName: 'India Today' },
     { d: '12-20', fact: 'README 提到 MITNC-1.0 的仓库超过 1,700 个。', side: '本页顶部那个数，每次打开都会重数一遍。', src: 'https://github.com/search?q=MITNC-1.0+in%3Areadme&type=repositories', srcName: 'GitHub 搜索' }
   ];
 
@@ -251,7 +273,7 @@
       var hit = BLOCKED.test(q);
       lines.push({ who: '', text: '> ' + q, cls: 'me' });
       lines.push({
-        who: '新一代 Opus',
+        who: '下一代 Opus',
         text: hit ? 'I can’t help with that. 这属于预训练研究，已被拦截。' : '看起来是合法研究，甚至跟预训练无关。但它也被拦了。This isn’t a judgment on anyone’s work.'
       });
       lines.push({ who: '', text: '[系统] 已自动回退到更早的 Claude 模型。', cls: 'sys' });
@@ -279,25 +301,25 @@
 
   /* ---------- A 社腔 ---------- */
   var tone = [
-    ['We expect this approach to be unpopular.', '我们知道你们会骂，骂吧。'],
-    ['Our internal research models do not have these limits.', '这条规则只管外人。'],
-    ['That means some legitimate research will be blocked, and sometimes some unrelated work, as well. This isn’t a judgment on anyone’s work.', '会误伤。误伤了你也别往心里去。'],
-    ['people might reasonably object that we’re keeping a capability for ourselves. I understand the suspicion.', '你们怀疑得对。'],
-    ['But we think it’s the right thing to do for safety.', '为了安全。'],
-    ['These steps are voluntary. We would prefer them not to be.', '我们也不想这样，但已经这样了。'],
-    ['triggering the safeguard invisibly was the wrong choice.', '偷偷降智被发现了。']
+    ['We expect this approach to be unpopular…', '我们预计这不会受欢迎。'],
+    ['Our internal research models do not have these limits…', '这条规则只管对外发布的模型。'],
+    ['That means some legitimate research will be blocked, and sometimes some unrelated work, as well. This isn’t a judgment on anyone’s work…', '会误伤。误伤了也别往心里去，我们正在改。'],
+    ['people might reasonably object that we’re keeping a capability for ourselves. I understand the suspicion…', '他认了：你们会怀疑。然后说：但是为了安全。'],
+    ['But we think it’s the right thing to do for safety…', '为了安全。'],
+    ['These steps are voluntary. We would prefer them not to be…', '自愿做的，宁愿不做。所以他们支持立法，让每家前沿公司都做。'],
+    ['triggering the safeguard invisibly was the wrong choice.', '削弱过回答，没告诉用户。']
   ];
 
   function drawTone() {
     var html = tone.map(function (t) {
-      return '<div class="tone-row"><p class="en">“' + esc(t[0]) + '”</p><p class="zh"><b>人话</b>' + esc(t[1]) + '</p></div>';
+      return '<div class="tone-row"><dt class="en">“' + esc(t[0]) + '”</dt><dd class="zh"><b>人话</b>' + esc(t[1]) + '</dd></div>';
     }).join('');
-    html += '<p class="note">原话都出自 12 月 18 日那份<a href="' + ANN + '" target="_blank" rel="noopener">公告</a>。“人话”是本站翻译。</p>';
+    html += '<p class="note">引文节选自 12 月 18 日那份<a href="' + ANN + '" target="_blank" rel="noopener noreferrer">公告</a>，省略处用“…”标出。“人话”是本站的戏译，不是 Anthropic 的说法。</p>';
     $('#toneTable').innerHTML = html;
   }
 
   var slots = {
-    model: [['Opus', 'Opus'], ['Sonnet', 'Sonnet'], ['Haiku', 'Haiku'], ['our next model', '我们的下一代模型']],
+    model: [['Opus', 'Opus'], ['Sonnet', 'Sonnet'], ['Haiku', 'Haiku'], ['our next model', '下一代模型']],
     thing: [
       ['research on pretraining', '预训练研究'],
       ['work on tokenizers', '分词器相关工作'],
@@ -322,8 +344,8 @@
   function generate() {
     var m = pick('model'), t = pick('thing'), v = pick('value'), r = pick('risk'), w = pick('work'), i = pick('internal');
     var rows = [
-      ['Starting with our next ' + m[0] + ', we will block ' + t[0] + '.', '从下一代 ' + m[1] + ' 开始，' + t[1] + '一律拦截。'],
-      ['But we think it’s the right thing to do for ' + v[0] + ', and an important way to reduce the risks of ' + r[0] + '.', '我们认为这是为了' + v[1] + '该做的事，也是降低“' + r[1] + '”风险的重要办法。'],
+      ['Starting with ' + m[0] + ', we will block ' + t[0] + '.', '从' + m[1] + '开始，' + t[1] + '一律拦截。'],
+      ['But we think it’s the right thing to do for ' + v[0] + ', and an important way to reduce the risks of ' + r[0] + '.', '我们认为这是为了' + v[1] + '该做的事，也是降低' + r[1] + '风险的重要办法。'],
       ['That means some legitimate ' + w[0] + ' will be blocked, and sometimes some unrelated work, as well. This isn’t a judgment on anyone’s work.', '也就是说，一些合法的' + w[1] + '会被拦，有时连不相干的事也会被拦。这不是对谁的工作有看法。'],
       ['Our internal ' + i[0] + ' do not have these limits.', '我们的' + i[1] + '不受这些限制。'],
       ['We expect this approach to be unpopular. These steps are voluntary. We would prefer them not to be.', '我们预计这个做法不会受欢迎。这些步骤是自愿的。我们宁愿不必这么做。']
@@ -339,9 +361,9 @@
     $('#memeWall').innerHTML = list.map(function (m, i) {
       var tag = '<span class="meme-tag' + (m.made ? ' made' : '') + '">' + esc(m.made ? '本站自制' : (m.tag || '网友作品')) + '</span>';
       var body = m.img
-        ? '<img src="' + esc(m.img) + '" alt="' + esc(m.alt || m.cap) + '" loading="lazy" data-i="' + i + '">'
+        ? '<img src="' + esc(safeUrl(m.img)) + '" alt="' + esc(m.alt || m.cap) + '"' + (m.w ? ' width="' + m.w + '" height="' + m.h + '"' : '') + ' loading="lazy" tabindex="0" role="button" data-i="' + i + '">'
         : '<div class="meme-body">' + m.body + '</div>';
-      var src = m.src ? '<a class="meme-src" href="' + esc(m.src) + '" target="_blank" rel="noopener">出处：' + esc(m.srcName || m.src) + ' ↗</a>' : '';
+      var src = m.src ? '<a class="meme-src" href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">出处：' + esc(m.srcName || m.src) + ' ↗</a>' : '';
       return '<figure class="meme">' + body + '<figcaption>' + tag + esc(m.cap) + src + '</figcaption></figure>';
     }).join('');
   }
@@ -350,9 +372,9 @@
   function openLightbox(i) {
     var m = (window.MITNC_MEMES || [])[i];
     if (!m || !m.img) return;
-    $('#lightboxImg').src = m.img;
+    $('#lightboxImg').src = safeUrl(m.img);
     $('#lightboxImg').alt = m.alt || m.cap;
-    $('#lightboxCap').innerHTML = esc(m.cap) + (m.src ? ' <a href="' + esc(m.src) + '" target="_blank" rel="noopener">出处 ↗</a>' : '');
+    $('#lightboxCap').innerHTML = esc(m.cap) + (m.src ? ' <a href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">出处 ↗</a>' : '');
     if (typeof lightbox.showModal === 'function') lightbox.showModal();
   }
 
@@ -366,14 +388,18 @@
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand('copy'); resolve(); } catch (e) { reject(e); }
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
       document.body.removeChild(ta);
+      if (ok) resolve(); else reject(new Error('copy failed'));
     });
   }
 
   /* ---------- 滚动出现 ---------- */
+  var ioSeen = false;
   var io = 'IntersectionObserver' in window && !reduceMotion
     ? new IntersectionObserver(function (entries) {
+        ioSeen = true;
         entries.forEach(function (e) {
           if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
         });
@@ -386,57 +412,77 @@
       el.classList.add('rv');
       io.observe(el);
     });
+    setTimeout(function () {
+      if (!ioSeen) $$('.rv').forEach(function (el) { el.classList.add('in'); });
+    }, 3000);
   }
-
-  // 兜底：观察器要是没触发，3 秒后全部显示，免得内容永远白着
-  setTimeout(function () { $$('.rv').forEach(function (el) { el.classList.add('in'); }); }, 3000);
 
   /* ---------- 启动 ---------- */
   function drawAll() {
     drawCounter(state.total);
-    var langs = drawStats();
-    drawLangs(langs);
+    drawStats();
+    drawLangs(langCounts());
     drawWall();
   }
 
-  drawTimeline();
-  drawTone();
-  generate();
-  drawMemes();
-  drawTicker();
-  drawAll();
-  reveal(document);
-
   var live = $('#live');
-  var snapAt = SNAP.generatedAt ? new Date(SNAP.generatedAt) : new Date();
-  live.classList.add('snap');
-  $('#liveText').textContent = '快照 · ' + clock(snapAt);
-  $('#counterSub').textContent = '快照 · ' + snapAt.toLocaleString('zh-CN', { hour12: false });
+  var snapAt = new Date();
 
-  fetch('https://api.github.com/search/repositories?q=' + encodeURIComponent('MITNC-1.0 in:readme') + '&sort=stars&order=desc&per_page=100', {
-    headers: { Accept: 'application/vnd.github+json' }
-  })
-    .then(function (res) {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
+  function start() {
+    SNAP = window.MITNC_SNAPSHOT || SNAP;
+    state.repos = SNAP.repos.slice();
+    state.total = SNAP.total || SNAP.fetched || 0;
+    snapAt = SNAP.generatedAt ? new Date(SNAP.generatedAt) : new Date();
+
+    drawTimeline();
+    drawTone();
+    generate();
+    drawMemes();
+    drawTicker();
+    drawAll();
+    reveal(document);
+
+    live.classList.add('snap');
+    $('#liveText').textContent = '快照 · ' + clock(snapAt);
+    $('#counterSub').textContent = '快照 · ' + snapAt.toLocaleString('zh-CN', { hour12: false });
+
+    fetch('https://api.github.com/search/repositories?q=' + encodeURIComponent('MITNC-1.0 in:readme') + '&sort=stars&order=desc&per_page=100', {
+      headers: { Accept: 'application/vnd.github+json' }
     })
-    .then(function (data) {
-      if (!data || !data.items) throw new Error('bad payload');
-      state.total = data.total_count || state.total;
-      merge(data.items);
-      state.live = true;
-      live.classList.remove('snap');
-      $('#liveText').textContent = '实时 · ' + clock(new Date());
-      $('#counterSub').textContent = '实时 · GitHub 搜索 API · ' + clock(new Date());
-      drawTicker();
-      drawAll();
-    })
-    .catch(function () {
-      $('#counterSub').textContent = 'GitHub 没答上来（多半是限流），显示的是 ' + snapAt.toLocaleString('zh-CN', { hour12: false }) + ' 的快照';
-    });
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || !data.items) throw new Error('bad payload');
+        state.total = data.total_count || state.total;
+        merge(data.items);
+        state.live = true;
+        live.classList.remove('snap');
+        $('#liveText').textContent = '实时 · ' + clock(new Date());
+        $('#counterSub').textContent = '实时总数 · GitHub 搜索 API · ' + clock(new Date());
+        drawTicker();
+        drawAll();
+      })
+      .catch(function () {
+        $('#counterSub').textContent = 'GitHub 没答上来（多半是限流），显示的是 ' + snapAt.toLocaleString('zh-CN', { hour12: false }) + ' 的快照';
+      });
+  }
+
+  var pending = 2;
+  function ready() { if (--pending === 0) start(); }
+  function load(src) {
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = ready;
+    s.onerror = ready;
+    document.body.appendChild(s);
+  }
+  load('js/memes.js');
+  load('js/data.js');
 
   /* ---------- 事件 ---------- */
-  $('#q').addEventListener('input', function (e) { state.q = e.target.value; state.shown = 60; drawWall(); });
+  $('#q').addEventListener('input', function (e) { state.q = e.target.value; state.shown = 60; drawLangs(langCounts()); drawWall(); });
   $('#sort').addEventListener('change', function (e) { state.sort = e.target.value; state.shown = 60; drawWall(); });
   $('#langs').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-lang]');
@@ -468,25 +514,37 @@
   $('#memeWall').addEventListener('click', function (e) {
     if (e.target.tagName === 'IMG') openLightbox(Number(e.target.dataset.i));
   });
+  $('#memeWall').addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName === 'IMG') {
+      e.preventDefault();
+      openLightbox(Number(e.target.dataset.i));
+    }
+  });
   lightbox.addEventListener('click', function (e) {
     if (e.target === lightbox) lightbox.close();
   });
 
   $$('.copy').forEach(function (btn) {
+    var label = btn.textContent;
+    var timer;
+    function flash(text, done) {
+      clearTimeout(timer);
+      btn.textContent = text;
+      btn.classList.toggle('done', done);
+      timer = setTimeout(function () { btn.textContent = label; btn.classList.remove('done'); }, 1600);
+    }
     btn.addEventListener('click', function () {
       var text = $('#' + btn.dataset.copy).textContent;
-      copyText(text).then(function () {
-        var old = btn.textContent;
-        btn.textContent = '已复制';
-        btn.classList.add('done');
-        setTimeout(function () { btn.textContent = old; btn.classList.remove('done'); }, 1500);
-      });
+      copyText(text).then(function () { flash('已复制', true); }, function () { flash('复制失败，请手动选中', false); });
     });
   });
 
   /* ---------- 彩蛋：敲 c-l-a-u-d-e ---------- */
   var typed = '';
   var egg = $('#egg');
+  egg.addEventListener('click', function (e) {
+    if (e.target === egg) egg.close();
+  });
   document.addEventListener('keydown', function (e) {
     var tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;

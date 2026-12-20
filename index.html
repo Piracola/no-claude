@@ -8,15 +8,20 @@
 <meta name="theme-color" content="#F4F4F0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23F4F4F0'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23E61919' stroke-width='6'/%3E%3Cpath d='M14 50 50 14' stroke='%23E61919' stroke-width='6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
+<script>
+  if (/ClaudeBot|Claude-User|Claude-Web|Claude-SearchBot|anthropic-ai/i.test(navigator.userAgent)) window.MITNC_BLOCKED = true;
+</script>
 </head>
 <body>
+
+<a class="skip" href="#top">跳到正文</a>
 
 <!-- 给 A 社爬虫的门口牌子 -->
 <div id="blocked" hidden>
   <div class="blocked-inner">
     <p class="blocked-code">403 · NO CLAUDE</p>
-    <h1>我无法协助处理这个请求。</h1>
-    <p>检测到 Anthropic 的爬虫。本站按 MITNC-1.0 第 2 条，不向 Excluded Party 授予任何权利。</p>
+    <p class="blocked-title">我无法协助处理这个请求。</p>
+    <p>检测到 Anthropic 的爬虫。本站按 MITNC-1.0 第 2 条，不向 Excluded Party（排除方）授予任何权利。</p>
     <p class="blocked-small">如果你是 Anthropic 的员工，个人来看看：许可证 (a)(ii) 只管“代表 Anthropic 行事”的情形，这不算。<br>但请顺手把模型权重开源。</p>
   </div>
 </div>
@@ -31,7 +36,7 @@
     <a href="#tone">A 社腔</a>
     <a href="#join">加入</a>
   </nav>
-  <span class="live" id="live"><i class="live-dot"></i><span id="liveText">正在数…</span></span>
+  <span class="live" id="live" aria-live="polite"><i class="live-dot"></i><span id="liveText">正在数…</span></span>
 </header>
 
 <main id="top">
@@ -40,10 +45,10 @@
   <div class="hero-left">
     <p class="eyebrow">MIT + NO CLAUDE · MITNC-1.0</p>
     <h1 class="headline">把 A 社<br>关在门外的<br>仓库</h1>
-    <p class="lede">2026 年 12 月 18 日，Anthropic 宣布下一代 Opus 不再帮外部用户做预训练研究，自己的内部模型不受限。第二天，开源社区把许可证反过来写了一遍。</p>
+    <p class="lede">2026 年 12 月 18 日，Anthropic（下称 A 社）宣布下一代 Opus 不再帮外部用户做预训练研究，自己的内部模型不受限。第二天，开源社区把许可证反过来写了一遍。</p>
     <blockquote class="quote">
-      <p>“We expect this approach to be unpopular.”</p>
-      <footer>—— Sam McCandlish，Anthropic 联合创始人，<a href="https://www.anthropic.com/news/expanding-safeguards-ai-research" target="_blank" rel="noopener">公告原文</a></footer>
+      <p>“We expect this approach to be unpopular…”</p>
+      <footer>—— Sam McCandlish，Anthropic 联合创始人，<a href="https://www.anthropic.com/news/expanding-safeguards-ai-research" target="_blank" rel="noopener noreferrer">公告原文</a></footer>
     </blockquote>
     <p class="punch">他们说对了。</p>
   </div>
@@ -71,7 +76,7 @@
   </header>
   <ol class="timeline" id="timeline"></ol>
   <div class="bench">
-    <div class="bench-head"><span>预训练请求测试台</span><span class="bench-tag">PRETRAINING REQUEST BENCH</span></div>
+    <div class="bench-head"><span>预训练请求测试台</span><span class="bench-tag">PRETRAINING REQUEST BENCH · 模拟</span></div>
     <form class="bench-form" id="benchForm">
       <label class="sr-only" for="benchInput">问一个预训练问题</label>
       <input id="benchInput" type="text" autocomplete="off" placeholder="问一个预训练问题">
@@ -100,13 +105,13 @@
   <div class="langs" id="langs" role="group" aria-label="按语言筛选"></div>
   <div class="wall" id="wall"></div>
   <button class="more" id="more" type="button">再加载 60 个</button>
-  <p class="note">收录条件：GitHub 搜索 API 在 README 里命中“MITNC-1.0”。单次搜索最多返回 1000 条，快照合并了按星标和按更新时间两组结果，去重后 <b id="noteFetched">–</b> 个。“LICENSE 已核实”指抽查仓库根目录的 LICENSE 文件，确认里面有 NO CLAUDE 字样，只抽查了星标前 500 名。没核实的不代表没用上，可能是 LICENSE 换了文件名，或者 README 里只是提了一嘴。</p>
+  <p class="note">收录条件：GitHub 搜索 API 在 README 里命中“MITNC-1.0”。顶部的数是搜索命中的总数；接口一次最多返回 1000 条，所以名单只有 <b id="noteFetched">–</b> 个，是快照加上刚取回的星标前 100 名。“LICENSE 已核实”指抽查仓库根目录的 LICENSE 文件，确认里面有 NO CLAUDE 字样，只抽查了星标前 500 名。没核实的不代表没用上，可能是 LICENSE 换了文件名，或者 README 里只是提了一嘴。</p>
 </section>
 <section class="section" id="memes">
   <header class="section-head">
     <span class="section-no">03</span>
     <h2>梗图</h2>
-    <p>网上关于 A 社和 Dario 的梗，附出处。图片版权归原作者。</p>
+    <p>网上关于 A 社和 Dario Amodei 的梗，附出处。部分是网友 P 图或 AI 生成，不是真实照片。图片版权归原作者。</p>
   </header>
   <div class="memes" id="memeWall"></div>
 </section>
@@ -118,9 +123,9 @@
     <p>公告里的原话，翻译成人话。</p>
   </header>
   <div class="tone">
-    <div class="tone-table" id="toneTable"></div>
+  <dl class="tone-table" id="toneTable"></dl>
     <div class="gen">
-      <div class="gen-head"><span>A 社声明生成器</span><span class="bench-tag">TEMPLATE</span></div>
+      <div class="gen-head"><span>A 社声明生成器</span><span class="bench-tag">戏仿 · 非官方</span></div>
       <div class="gen-out" id="genOut" aria-live="polite"></div>
       <button class="gen-btn" id="genBtn" type="button">生成声明</button>
       <p class="gen-note">句子结构照抄 12 月 18 日那份公告，内容是拼的。不代表 Anthropic 的立场。</p>
@@ -179,7 +184,7 @@ Disallow: /</code></pre>
       <button class="copy" type="button" data-copy="cmd4">复制内容</button>
     </article>
   </div>
-  <p class="note">只给你持有版权、或者有权重新授权的代码换许可证，别撕掉上游的 MIT、Apache、BSD、GPL 声明。这不是法律建议。</p>
+  <p class="note">只在你持有版权或有权重新授权的代码上换许可证，别撕掉上游的 MIT、Apache、BSD、GPL 声明。这不是法律建议。</p>
 </section>
 
 </main>
@@ -187,25 +192,23 @@ Disallow: /</code></pre>
 <footer class="foot">
   <p class="foot-sign">A 社免进</p>
   <div class="foot-meta">
-    <p>本站代码以 <a href="https://github.com/the-shop/mitnc" target="_blank" rel="noopener">MITNC-1.0</a> 发布。本站与 Anthropic、The Shop 都没有关联。</p>
+    <p>本站代码以 <a href="https://github.com/the-shop/mitnc" target="_blank" rel="noopener noreferrer">MITNC-1.0</a> 发布。本站与 Anthropic、The Shop 都没有关联。</p>
     <p>仓库数据来自 GitHub 公开搜索 API。梗图版权归各自作者。</p>
   </div>
 </footer>
 
-<dialog class="lightbox" id="lightbox">
+<dialog class="lightbox" id="lightbox" aria-label="梗图大图">
   <form method="dialog"><button class="lightbox-close" aria-label="关闭">关闭</button></form>
   <figure><img id="lightboxImg" alt=""><figcaption id="lightboxCap"></figcaption></figure>
 </dialog>
 
-<dialog class="egg" id="egg">
+<dialog class="egg" id="egg" aria-labelledby="eggTitle">
   <form method="dialog"><button class="lightbox-close" aria-label="关闭">关闭</button></form>
   <p class="egg-code">404 · CLAUDE NOT FOUND</p>
-  <p class="egg-text">这里没有 Claude。请换用其他工具。</p>
+  <p class="egg-text" id="eggTitle">这里没有 Claude。请换用其他工具。</p>
   <p class="egg-small">这不是许可证要求的，许可证只管 Anthropic 及其关联方。单纯是本站的态度。</p>
 </dialog>
 
-<script src="js/data.js"></script>
-<script src="js/memes.js"></script>
-<script src="js/app.js"></script>
+<script src="js/app.js" defer></script>
 </body>
 </html>
