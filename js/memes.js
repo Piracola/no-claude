@@ -163,10 +163,10 @@ window.MITNC_MEMES = [
   },
   {
     made: true,
-    cap: { zh: '12 月 18 日他们说“预计不会受欢迎”。12 月 20 日，{n} 多个仓库用许可证回了一句。', en: 'On December 18 they said they expected it to be unpopular. By December 20, more than {n} repos had answered with a license.' },
+    cap: { zh: '12 月 18 日他们说“预计不会受欢迎”。到 12 月 20 日 15:01 UTC，README 搜索命中 3,538 个仓库。提到不等于换了许可证。', en: 'On December 18 they said they expected it to be unpopular. By 15:01 UTC on December 20 the README search hit 3,538 repos. A mention is not a relicensing.' },
     body: {
-      zh: '<span class="big">“We expect this approach to be unpopular…”</span>—— 12 月 18 日，Anthropic<br>—— 12 月 20 日，<span class="red">{n}+ 个仓库</span>',
-      en: '<span class="big">“We expect this approach to be unpopular…”</span>— Anthropic, December 18<br>— <span class="red">{n}+ repos</span>, December 20'
+      zh: '<span class="big">“We expect this approach to be unpopular…”</span>—— 12 月 18 日，Anthropic<br>—— 12 月 20 日 15:01 UTC，<span class="red">3,538 个仓库的 README 提到它</span>',
+      en: '<span class="big">“We expect this approach to be unpopular…”</span>— Anthropic, December 18<br>— December 20, 15:01 UTC: <span class="red">3,538 repos mention it in their README</span>'
     }
   },
   {

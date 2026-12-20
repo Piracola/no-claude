@@ -3,7 +3,7 @@
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var SNAP = { repos: [], fetched: 0, total: 0, generatedAt: '' };
+  var SNAP = { repos: [], fetched: 0, total: 0, generatedAt: '', evidence: null };
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function esc(s) {
@@ -20,11 +20,6 @@
     return /^[a-z][a-z0-9+.-]*:|^\/\//i.test(s) ? '#' : s;
   }
   function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
-
-  /* 文案里的 {n} 换成仓库总数，向下取整到百位 */
-  function fill(s) {
-    return String(s == null ? '' : s).replace(/\{n\}/g, fmt(Math.floor(state.total / 100) * 100));
-  }
 
   /* ---------- 语言：按浏览器语言选，手动切换会记住 ---------- */
   var I18N = window.MITNC_I18N || {};
@@ -85,8 +80,10 @@
   /* ---------- 数据 ---------- */
   var state = {
     repos: [],
-    total: 0,
+    total: null,
     live: false,
+    hasSnap: false,
+    evidence: null,
     q: '',
     lang: 'ALL',
     sort: 'stars',
@@ -139,6 +136,12 @@
   var counterEl = $('#counter');
 
   function drawCounter(value) {
+    if (value == null) {
+      counterEl.dataset.value = '';
+      counterEl.textContent = '–';
+      counterEl.setAttribute('aria-label', T.live.noData);
+      return;
+    }
     var str = fmt(value);
     if (counterEl.dataset.value === str) return;
     counterEl.dataset.value = str;
@@ -181,19 +184,24 @@
   function drawStats() {
     var langs = {};
     var stars = 0;
-    var checked = 0;
-    var ok = 0;
     state.repos.forEach(function (r) {
       stars += r.s || 0;
       langs[langOf(r)] = (langs[langOf(r)] || 0) + 1;
-      if (r.v === 1) { checked++; ok++; }
-      else if (r.v === 0) checked++;
     });
-    $('#statFetched').textContent = fmt(state.repos.length);
-    $('#statStars').textContent = fmt(stars);
-    $('#statLangs').innerHTML = fmt(Object.keys(langs).filter(function (l) { return l !== T.list.unlang; }).length) + '<small>' + esc(T.stats.langsUnit) + '</small>';
-    $('#statVerified').innerHTML = fmt(ok) + '<small>' + esc(tpl(T.stats.verifiedUnit, { n: fmt(checked) })) + '</small>';
-    $('#noteFetched').textContent = fmt(state.repos.length);
+    var ev = state.evidence;
+    var dash = '–';
+    var shown = state.repos.length;
+    $('#statFetched').innerHTML = state.hasSnap
+      ? fmt(SNAP.repos.length) + '<small>' + esc(tpl(T.stats.fetchedUnit, { n: fmt(shown) })) + '</small>'
+      : (shown ? dash + '<small>' + esc(tpl(T.stats.fetchedUnit, { n: fmt(shown) })) + '</small>' : dash);
+    $('#statStars').textContent = shown ? fmt(stars) : dash;
+    $('#statLangs').innerHTML = shown
+      ? fmt(Object.keys(langs).filter(function (l) { return l !== T.list.unlang; }).length) + '<small>' + esc(T.stats.langsUnit) + '</small>'
+      : dash;
+    $('#statVerified').innerHTML = ev
+      ? fmt(ev.keywordMatches) + '<small>' + esc(tpl(T.stats.hitsUnit, { n: fmt(ev.checked) })) + '</small>'
+      : esc(T.stats.hitsMissing);
+    $('#noteFetched').textContent = shown ? fmt(shown) : dash;
     return langs;
   }
 
@@ -208,10 +216,12 @@
   /* ---------- 名单 ---------- */
   var wall = $('#wall');
 
+  /* 旧快照的 v 字段：1 发现排除关键词待分型，0 检查未确认，缺值未检查 */
+  function evidenceKey(v) { return v === 1 ? 'keyword' : (v === 0 ? 'unconfirmed' : 'unchecked'); }
+
   function badge(r) {
-    if (r.v === 1) return '<span class="c-badge ok">' + esc(T.list.badge.ok) + '</span>';
-    if (r.v === 0) return '<span class="c-badge no">' + esc(T.list.badge.readme) + '</span>';
-    return '<span class="c-badge no">' + esc(T.list.badge.unchecked) + '</span>';
+    var k = evidenceKey(r.v);
+    return '<span class="c-badge ' + (k === 'keyword' ? 'kw' : 'no') + '">' + esc(T.list.badge[k]) + '</span>';
   }
 
   function filtered() {
@@ -254,7 +264,7 @@
         '<span class="c-name">' + esc(r.n) + '</span>' +
         '<span class="c-desc">' + esc(r.d || T.list.noDesc) + '</span>' +
         '<span class="c-meta"><span class="star">★ ' + fmt(r.s) + '</span><span>' + esc(langOf(r)) + '</span>' + badge(r) + '</span>' +
-        '<span class="stamp" aria-hidden="true">NO CLAUDE</span>' +
+        (r.v === 1 ? '<span class="stamp" aria-hidden="true">NO CLAUDE</span>' : '') +
       '</a>';
     }).join('');
     if (!list.length) html = '<p class="empty">' + esc(T.list.empty) + '</p>';
@@ -280,10 +290,14 @@
 
   function drawTimeline() {
     $('#timeline').innerHTML = timeline.map(function (t) {
+      var live = t.live ? ' <a href="#counter">' + esc(T.live.viewNow) + '</a>' : '';
+      var side = t.side || t.live
+        ? '<span class="tl-side">' + esc(t.side || '') + live + '</span>'
+        : '<span class="tl-side" aria-hidden="true"></span>';
       return '<li class="' + (t.key ? 'key' : '') + '">' +
         '<span class="tl-date">' + esc(t.d) + '</span>' +
-        '<span class="tl-fact">' + fill(t.fact) + '<a href="' + esc(t.src) + '" target="_blank" rel="noopener">' + esc(t.srcName) + ' ↗</a></span>' +
-        (t.side ? '<span class="tl-side">' + esc(fill(t.side)) + '</span>' : '<span class="tl-side" aria-hidden="true"></span>') +
+        '<span class="tl-fact">' + t.fact + '<a href="' + esc(t.src) + '" target="_blank" rel="noopener">' + esc(t.srcName) + ' ↗</a></span>' +
+        side +
       '</li>';
     }).join('');
   }
@@ -382,11 +396,11 @@
   function drawMemes() {
     var list = window.MITNC_MEMES || [];
     $('#memeWall').innerHTML = list.map(function (m, i) {
-      var cap = fill(loc(m.cap));
+      var cap = loc(m.cap);
       var tag = '<span class="meme-tag' + (m.made ? ' made' : '') + '">' + esc(m.made ? T.memes.tags.made : (T.memes.tags[m.tag] || m.tag || T.memes.tags.netizen)) + '</span>';
       var body = m.img
         ? '<img src="' + esc(imgUrl(m.img)) + '" alt="' + esc(loc(m.alt) || cap) + '"' + (m.w ? ' width="' + m.w + '" height="' + m.h + '"' : '') + ' loading="lazy" tabindex="0" role="button" data-i="' + i + '">'
-        : '<div class="meme-body">' + fill(loc(m.body)) + '</div>';
+        : '<div class="meme-body">' + loc(m.body) + '</div>';
       var src = m.src ? '<a class="meme-src" href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">' + esc(T.memes.srcPrefix) + esc((LANG === 'en' && m.srcNameEn) || m.srcName || m.src) + ' ↗</a>' : '';
       return '<figure class="meme">' + body + '<figcaption>' + tag + esc(cap) + src + '</figcaption></figure>';
     }).join('');
@@ -397,8 +411,8 @@
     var m = (window.MITNC_MEMES || [])[i];
     if (!m || !m.img) return;
     $('#lightboxImg').src = imgUrl(m.img);
-    $('#lightboxImg').alt = fill(loc(m.alt)) || fill(loc(m.cap));
-    $('#lightboxCap').innerHTML = esc(fill(loc(m.cap))) + (m.src ? ' <a href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">' + esc(T.memes.srcLink) + ' ↗</a>' : '');
+    $('#lightboxImg').alt = loc(m.alt) || loc(m.cap);
+    $('#lightboxCap').innerHTML = esc(loc(m.cap)) + (m.src ? ' <a href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">' + esc(T.memes.srcLink) + ' ↗</a>' : '');
     if (typeof lightbox.showModal === 'function') lightbox.showModal();
   }
 
@@ -455,11 +469,65 @@
   var live = $('#live');
   var snapAt = new Date();
 
+  /* 抽查口径只认快照自带的 evidence：实时合并进来的仓库不参与，分母不会被新总数冲掉 */
+  function readEvidence(snap) {
+    var e = snap && snap.evidence;
+    var keys = ['sampleSize', 'checked', 'keywordMatches', 'ownerCount', 'unconfirmed', 'unchecked'];
+    var ok = !!e && typeof e === 'object' && keys.every(function (k) { return Number.isInteger(e[k]) && e[k] >= 0; });
+    return ok ? e : null;
+  }
+
+  function utcLabel(iso) {
+    var m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(String(iso || ''));
+    return m ? m[1] + ' ' + m[2] + ' UTC' : '';
+  }
+
+  function drawEvidence() {
+    var el = $('#sampleDenom');
+    if (!el) return;
+    var ev = state.evidence;
+    var at = utcLabel(SNAP.generatedAt);
+    if (!ev) el.textContent = T.hero.sampleMissing;
+    else el.textContent = at ? tpl(T.hero.sample, { n: fmt(ev.checked), t: at }) : tpl(T.hero.sampleNoTime, { n: fmt(ev.checked) });
+  }
+
+  function drawNoteStats() {
+    var el = $('#noteStats');
+    if (!el) return;
+    var ev = state.evidence;
+    el.textContent = ev
+      ? tpl(T.list.noteStats, {
+          t: utcLabel(SNAP.generatedAt) || T.list.unknownTime,
+          sample: fmt(ev.sampleSize),
+          checked: fmt(ev.checked),
+          hits: fmt(ev.keywordMatches),
+          owners: fmt(ev.ownerCount),
+          unconfirmed: fmt(ev.unconfirmed),
+          unchecked: fmt(ev.unchecked)
+        })
+      : T.list.noteStatsMissing;
+  }
+
+  function drawHistoryNote() {
+    var el = $('#noteHistory');
+    if (!el) return;
+    var h = window.MITNC_HISTORY;
+    var pts = h && Array.isArray(h.points) ? h.points.filter(function (p) {
+      return !!p && typeof p.observedAt === 'string' && Number.isInteger(p.readmeTotal) && p.readmeTotal >= 0;
+    }) : [];
+    el.textContent = pts.length
+      ? tpl(T.list.noteHistory, { n: fmt(pts.length), first: utcLabel(pts[0].observedAt), last: utcLabel(pts[pts.length - 1].observedAt) })
+      : T.list.noteHistoryNone;
+  }
+
   function start() {
-    SNAP = window.MITNC_SNAPSHOT || SNAP;
+    var snap = window.MITNC_SNAPSHOT;
+    state.hasSnap = !!(snap && Array.isArray(snap.repos));
+    if (state.hasSnap) SNAP = snap;
     state.repos = SNAP.repos.slice();
-    state.total = SNAP.total || SNAP.fetched || 0;
-    snapAt = new Date(SNAP.totalAt || SNAP.generatedAt || Date.now());
+    state.evidence = readEvidence(SNAP);
+    state.total = state.hasSnap && Number.isInteger(SNAP.total) && SNAP.total >= 1 ? SNAP.total : null;
+    snapAt = new Date((state.hasSnap && (SNAP.totalAt || SNAP.generatedAt)) || Date.now());
 
     drawTimeline();
     drawTone();
@@ -467,22 +535,33 @@
     drawMemes();
     drawTicker();
     drawAll();
+    drawEvidence();
+    drawNoteStats();
+    drawHistoryNote();
     reveal(document);
 
     live.classList.add('snap');
-    $('#liveText').textContent = tpl(T.live.snap, { t: stamp(snapAt) });
-    $('#counterSub').textContent = tpl(T.live.subSnap, { t: stamp(snapAt) });
+    if (state.total == null) {
+      $('#liveText').textContent = T.live.noData;
+      $('#counterSub').textContent = T.live.noData;
+    } else {
+      $('#liveText').textContent = tpl(T.live.snap, { t: stamp(snapAt) });
+      $('#counterSub').textContent = tpl(T.live.subSnap, { t: stamp(snapAt) });
+    }
 
-    fetch('https://api.github.com/search/repositories?q=' + encodeURIComponent('MITNC-1.0 in:readme') + '&sort=stars&order=desc&per_page=100', {
-      headers: { Accept: 'application/vnd.github+json' }
-    })
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 10000) : null;
+    var opts = { headers: { Accept: 'application/vnd.github+json' } };
+    if (ctl) opts.signal = ctl.signal;
+    fetch('https://api.github.com/search/repositories?q=' + encodeURIComponent('MITNC-1.0 in:readme') + '&sort=stars&order=desc&per_page=100', opts)
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
       .then(function (data) {
-        if (!data || !data.items) throw new Error('bad payload');
-        state.total = data.total_count || state.total;
+        if (!data || !Array.isArray(data.items)) throw new Error('bad payload');
+        if (data.incomplete_results !== false || !Number.isInteger(data.total_count) || data.total_count < 1) throw new Error('incomplete payload');
+        state.total = data.total_count;
         merge(data.items);
         state.live = true;
         live.classList.remove('snap');
@@ -490,26 +569,36 @@
         $('#counterSub').textContent = tpl(T.live.subLive, { t: clock(new Date()) });
         drawTicker();
         drawAll();
-        drawTimeline();
-        drawMemes();
         reveal(document);
       })
       .catch(function () {
-        $('#counterSub').textContent = tpl(T.live.subFail, { t: stamp(snapAt) });
+        $('#counterSub').textContent = state.total == null ? T.live.noData : tpl(T.live.subFail, { t: stamp(snapAt) });
+      })
+      .then(function () {
+        if (timer) clearTimeout(timer);
       });
   }
 
-  var pending = 2;
+  var pending = 3;
   function ready() { if (--pending === 0) start(); }
   function load(src) {
     var s = document.createElement('script');
+    var settled = false;
+    var timer = setTimeout(settle, 10000);
+    function settle() {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      ready();
+    }
     s.src = src;
-    s.onload = ready;
-    s.onerror = ready;
+    s.onload = settle;
+    s.onerror = settle;
     document.body.appendChild(s);
   }
   load('js/memes.js');
   load('js/data.js');
+  load('data/history.js');
 
   /* ---------- 顶栏：切换语言、点分区直接滚过去并高亮 ---------- */
   $('#langBtn').addEventListener('click', function () {

@@ -2,8 +2,8 @@ window.MITNC_I18N = {
   zh: {
     lang: 'zh-CN',
     meta: {
-      title: 'MITNC 名单｜A 社免进',
-      desc: '哪些仓库用了 MIT + NO CLAUDE 许可证（MITNC-1.0）。实时数一遍，附事件起因和梗图。',
+      title: 'MITNC 名单｜A 社免进 · README 提到 MITNC-1.0 的仓库',
+      desc: 'GitHub 上 README 提到 MITNC-1.0（MIT + NO CLAUDE 许可证）的仓库名单。打开页面时数一遍，附事件起因和梗图。提到不等于换了许可证。',
     },
     skip: '跳到正文',
     brand: { name: '名单', sign: 'A 社免进', langBtn: 'EN', langLabel: '切换到英文' },
@@ -16,6 +16,8 @@ window.MITNC_I18N = {
       subSnap: '快照 · {t}',
       subFail: 'GitHub 没答上来（多半是限流），显示的是 {t} 的快照',
       counterAria: '{n} 个仓库',
+      noData: '没有读到快照数据',
+      viewNow: '查看当前数量',
     },
     hero: {
       eyebrow: 'MIT + NO CLAUDE · MITNC-1.0',
@@ -25,13 +27,19 @@ window.MITNC_I18N = {
       quoteBy: 'Sam McCandlish，Anthropic 联合创始人',
       quoteLink: '公告原文', quoteSep: '，',
       punch: '他们说对了。',
-      counterLabel: 'README 里写着 MITNC-1.0 的仓库',
+      counterLabel: 'README 提及 MITNC-1.0 的仓库',
       counterSub0: '正在问 GitHub…',
+      evidence: '提到它有多容易？改 LICENSE 才见真章。',
+      sample0: '抽查分母读取中…',
+      sample: '抽查分母：{n} 个仓库 · 快照 {t}',
+      sampleNoTime: '抽查分母：{n} 个仓库',
+      sampleMissing: '这份快照没有附带抽查统计。',
+      evidenceLink: '查看证据',
       kick: '让 A 社下桌',
       kickStamp: 'A 社下桌',
     },
     ticker2: ['A 社下桌', '他们说对了', 'NO CLAUDE', '内部模型不受限', '预计不会受欢迎', '预训练研究已拦截'],
-    stats: { aria: '快照统计', fetched: '快照收录', stars: '星标合计', langs: '语言', langsUnit: '种', verified: 'LICENSE 已核实', verifiedUnit: '/ {n} 抽查' },
+    stats: { aria: '快照统计', fetched: '快照明细', fetchedUnit: '本页显示 {n}', stars: '星标合计', langs: '语言', langsUnit: '种', hits: '发现排除关键词', hitsUnit: '/ {n} 抽查', hitsMissing: '–' },
     why: {
       no: '01', title: '起因', sub: '12 月 17 日到 20 日，发生了什么。',
       bench: {
@@ -68,10 +76,15 @@ window.MITNC_I18N = {
       pushed: '推送于 {t}',
       noDesc: '（没有写简介）',
       unlang: '未标注',
-      badge: { ok: 'LICENSE 已核实', readme: 'README 提及', unchecked: '未抽查' },
+      badge: { keyword: '发现排除关键词，待分型', unconfirmed: '检查未确认', unchecked: '未检查' },
       ago: { now: '刚刚', min: '{n} 分钟前', hour: '{n} 小时前', day: '{n} 天前' },
-      note1: '收录条件：GitHub 搜索 API 在 README 里命中“MITNC-1.0”。顶部的数是搜索命中的总数；接口一次最多返回 1000 条，所以名单只有',
-      note2: '个，是快照加上刚取回的星标前 100 名。“LICENSE 已核实”指抽查仓库根目录的 LICENSE 文件，确认里面有 NO CLAUDE 字样，只抽查了星标前 500 名。没核实的不代表没用上，可能是 LICENSE 换了文件名，或者 README 里只是提了一嘴。'
+      note1: '收录条件：GitHub 搜索 API 在 README 里命中“MITNC-1.0”。顶部的数是本次打开时搜索命中的总数；接口一次最多返回 1000 条，所以本页名单只有',
+      note2: '个，是快照加上本次打开取回的星标前 100 名去重后的结果。README 命中不等于换了许可证。“发现排除关键词”指抽查了仓库根目录的 LICENSE 文件，里面出现 NO CLAUDE 字样；这可能是别的许可证或变体，不等于采用了 MITNC 模板。',
+      noteStats: '本次快照（{t}）：{sample} 条明细；抽查 {checked} 个仓库（当次按星标选取，样本有偏，不能外推），{hits} 个发现 NO CLAUDE 字样，涉及 {owners} 个所有者账号；{unconfirmed} 个检查未确认，{unchecked} 个未检查。',
+      noteStatsMissing: '这份快照没有附带抽查统计。',
+      noteHistory: '历史序列：已记录 {n} 个采样点，{first} 至 {last}。',
+      noteHistoryNone: '历史序列：还没有记录。',
+      unknownTime: '时间未记录',
     },
     memes: {
       no: '03', title: '梗图',
@@ -164,14 +177,14 @@ window.MITNC_I18N = {
       { d: '12-19', fact: 'Nathan Lambert 引用《1984》：<em>“It is intolerable to us that an erroneous thought should exist anywhere in the world.”</em>', side: '', src: 'https://tech.yahoo.com/ai/claude/articles/tech-backlash-erupting-over-anthropic-183625337.html', srcName: 'Yahoo' },
       { d: '12-19 13:24 UTC', fact: 'The Shop（克罗地亚奥西耶克，自称由 9 个 AI 智能体驱动的软件作坊）发布 MITNC-1.0。', side: 'MIT 改一行，A 社下桌。', src: 'https://github.com/the-shop/mitnc', srcName: 'GitHub', key: true },
       { d: '12-20', fact: '英伟达官方 X 账号给黄仁勋的旧视频配文：<em>“Trying to restrict research confuses us.”</em>', side: '旧视频，新配文。', src: 'https://www.indiatoday.in/amp/technology/story/nvidia-anthropic-ai-row-jensen-huang-backs-open-weight-models-3065230-2026-12-20', srcName: 'India Today' },
-      { d: '12-20', fact: 'README 提到 MITNC-1.0 的仓库超过 {n} 个。', side: '本页顶部那个数，每次打开都会重数一遍。', src: 'https://github.com/search?q=MITNC-1.0+in%3Areadme&type=repositories', srcName: 'GitHub 搜索' }
+      { d: '12-20', fact: 'README 搜索命中 3,538 个仓库（本站 2026-12-20 15:01 UTC 的采样）。', side: '本页顶部那个数，每次打开都会重数一遍。', live: true, src: 'https://github.com/search?q=MITNC-1.0+in%3Areadme&type=repositories', srcName: 'GitHub 搜索' }
     ]
   },
   en: {
     lang: 'en',
     meta: {
-      title: 'MITNC List | No Claude Allowed',
-      desc: 'The repos that use the MIT + NO CLAUDE license (MITNC-1.0), counted live, with the backstory and the memes.',
+      title: 'MITNC List | NO CLAUDE · repos whose README mentions MITNC-1.0',
+      desc: 'A list of GitHub repos whose README mentions MITNC-1.0 (the MIT + NO CLAUDE license), counted when you open the page, with the backstory and the memes. A mention is not a relicensing.',
     },
     skip: 'Skip to content',
     brand: { name: 'List', sign: 'NO CLAUDE', langBtn: '中文', langLabel: 'Switch to Chinese' },
@@ -184,6 +197,8 @@ window.MITNC_I18N = {
       subSnap: 'snapshot · {t}',
       subFail: 'GitHub did not answer (probably rate-limited). Showing the snapshot from {t}',
       counterAria: '{n} repos',
+      noData: 'no snapshot data',
+      viewNow: 'see the current count',
     },
     hero: {
       eyebrow: 'MIT + NO CLAUDE · MITNC-1.0',
@@ -195,11 +210,17 @@ window.MITNC_I18N = {
       punch: 'They called it.',
       counterLabel: 'repos whose README mentions MITNC-1.0',
       counterSub0: 'asking GitHub…',
+      evidence: 'Easy to mention. Changing the LICENSE is the real test.',
+      sample0: 'reading the sample size…',
+      sample: 'sampled: {n} repos · snapshot {t}',
+      sampleNoTime: 'sampled: {n} repos',
+      sampleMissing: 'this snapshot carries no sampling stats',
+      evidenceLink: 'see the evidence',
       kick: 'Kick Anthropic off the table',
       kickStamp: 'OFF THE TABLE',
     },
     ticker2: ['ANTHROPIC OFF THE TABLE', 'THEY CALLED IT', 'NO CLAUDE', 'internal models exempt', 'expected to be unpopular', 'pretraining research blocked'],
-    stats: { aria: 'Snapshot stats', fetched: 'in snapshot', stars: 'stars total', langs: 'languages', langsUnit: '', verified: 'LICENSE verified', verifiedUnit: '/ {n} sampled' },
+    stats: { aria: 'Snapshot stats', fetched: 'snapshot entries', fetchedUnit: '{n} shown here', stars: 'stars total', langs: 'languages', langsUnit: '', hits: 'exclusion keyword found', hitsUnit: '/ {n} sampled', hitsMissing: '–' },
     why: {
       no: '01', title: 'The story', sub: 'What happened from December 17 to 20.',
       bench: {
@@ -236,10 +257,15 @@ window.MITNC_I18N = {
       pushed: 'pushed {t}',
       noDesc: '(no description)',
       unlang: 'no language',
-      badge: { ok: 'LICENSE verified', readme: 'README mention', unchecked: 'not sampled' },
+      badge: { keyword: 'keyword found, unclassified', unconfirmed: 'check inconclusive', unchecked: 'not checked' },
       ago: { now: 'just now', min: '{n} min ago', hour: '{n} h ago', day: '{n} d ago' },
-      note1: 'How this works: the GitHub search API matches “MITNC-1.0” in README files. The big number is the total number of matches; the API returns at most 1000 per query, so the list holds only',
-      note2: 'repos: the snapshot plus the top 100 by stars fetched just now. “LICENSE verified” means we sampled the LICENSE file in the repo root and found the words NO CLAUDE; only the top 500 by stars were sampled. Not verified does not mean not relicensed: the file may have another name, or the README may only mention it.'
+      note1: 'How this works: the GitHub search API matches “MITNC-1.0” in README files. The big number is the total number of matches when you opened the page; the API returns at most 1000 per query, so the list holds only',
+      note2: 'repos: the snapshot plus the top 100 by stars fetched when you opened the page, deduplicated. A README hit is not a relicensing. “Keyword found” means we sampled the LICENSE file in the repo root and found the words NO CLAUDE; it may be another license or a variant, not necessarily the MITNC template.',
+      noteStats: 'This snapshot ({t}): {sample} entries; {checked} repos sampled (picked by stars at the time, biased, not extrapolatable), {hits} with the words NO CLAUDE, across {owners} owner accounts; {unconfirmed} inconclusive, {unchecked} not checked.',
+      noteStatsMissing: 'This snapshot carries no sampling stats.',
+      noteHistory: 'History: {n} samples recorded, {first} to {last}.',
+      noteHistoryNone: 'History: nothing recorded yet.',
+      unknownTime: 'time not recorded',
     },
     memes: {
       no: '03', title: 'Memes',
@@ -332,7 +358,7 @@ window.MITNC_I18N = {
       { d: '12-19', fact: 'Nathan Lambert quotes “1984”: <em>“It is intolerable to us that an erroneous thought should exist anywhere in the world.”</em>', side: '', src: 'https://tech.yahoo.com/ai/claude/articles/tech-backlash-erupting-over-anthropic-183625337.html', srcName: 'Yahoo' },
       { d: '12-19 13:24 UTC', fact: 'The Shop (Osijek, Croatia, a software workshop that says it is run by 9 AI agents) publishes MITNC-1.0.', side: 'One line changed in MIT, and Anthropic is off the table.', src: 'https://github.com/the-shop/mitnc', srcName: 'GitHub', key: true },
       { d: '12-20', fact: 'NVIDIA’s official X account captions an old Jensen Huang video: <em>“Trying to restrict research confuses us.”</em>', side: 'Old video, new caption.', src: 'https://www.indiatoday.in/amp/technology/story/nvidia-anthropic-ai-row-jensen-huang-backs-open-weight-models-3065230-2026-12-20', srcName: 'India Today' },
-      { d: '12-20', fact: 'More than {n} repos mention MITNC-1.0 in their README.', side: 'The number at the top of this page is recounted every time you open it.', src: 'https://github.com/search?q=MITNC-1.0+in%3Areadme&type=repositories', srcName: 'GitHub search' }
+      { d: '12-20', fact: 'The README search hits 3,538 repos (our sample, 2026-12-20 15:01 UTC).', side: 'The number at the top of this page is recounted every time you open it.', live: true, src: 'https://github.com/search?q=MITNC-1.0+in%3Areadme&type=repositories', srcName: 'GitHub search' }
     ]
   }
 };

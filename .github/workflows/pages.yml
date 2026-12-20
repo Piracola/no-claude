@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: false   # 串行：同一时刻只有一个任务在写历史和部署
 
 jobs:
   deploy:
@@ -24,21 +24,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 更新仓库总数
+      - name: 更新仓库总数和历史序列
         continue-on-error: true
         run: node .github/scripts/update-total.mjs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: 检查产物（不合格就停在这里，不提交也不发布）
+        run: node .github/scripts/update-total.mjs --check
       - name: 提交改动
         continue-on-error: true
         run: |
-          if git diff --quiet; then
+          if [ -z "$(git status --porcelain -- js/data.js data/history.js)" ]; then
             echo "没有变化"
           else
-            git add js/data.js
+            git add js/data.js data/history.js
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "更新仓库总数"
+            git commit -m "更新仓库总数与历史序列"
             git push
           fi
       - uses: actions/configure-pages@v5

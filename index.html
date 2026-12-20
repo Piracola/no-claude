@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MITNC 名单｜A 社免进</title>
-<meta name="description" content="哪些仓库用了 MIT + NO CLAUDE 许可证（MITNC-1.0）。实时数一遍，附事件起因和梗图。">
+<title>MITNC 名单｜A 社免进 · README 提到 MITNC-1.0 的仓库</title>
+<meta name="description" content="GitHub 上 README 提到 MITNC-1.0（MIT + NO CLAUDE 许可证）的仓库名单。打开页面时数一遍，附事件起因和梗图。提到不等于换了许可证。">
 <meta name="theme-color" content="#F4F4F0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23F4F4F0'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23E61919' stroke-width='6'/%3E%3Cpath d='M14 50 50 14' stroke='%23E61919' stroke-width='6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
@@ -54,18 +54,23 @@
     <p class="punch" data-i18n="hero.punch">他们说对了。</p>
  </div>
  <div class="hero-right">
-    <p class="counter-label" data-i18n="hero.counterLabel">README 里写着 MITNC-1.0 的仓库</p>
-   <p class="counter" id="counter" aria-live="polite">0</p>
+    <p class="counter-label" data-i18n="hero.counterLabel">README 提及 MITNC-1.0 的仓库</p>
+   <p class="counter" id="counter" aria-live="polite">–</p>
     <p class="counter-sub" id="counterSub" data-i18n="hero.counterSub0">正在问 GitHub…</p>
+    <p class="counter-evidence">
+      <span data-i18n="hero.evidence">提到它有多容易？改 LICENSE 才见真章。</span>
+      <span class="counter-sample" id="sampleDenom" data-i18n="hero.sample0">抽查分母读取中…</span>
+      <a id="evidenceLink" href="#evidence" data-i18n="hero.evidenceLink">查看证据</a>
+    </p>
     <button class="kick" id="kickBtn" type="button"><span data-i18n="hero.kick">让 A 社下桌</span><b id="kickCount">×0</b></button>
  </div>
 </section>
 
 <section class="stats" aria-label="快照统计" data-i18n-label="stats.aria">
-  <div class="stat"><span class="stat-k" data-i18n="stats.fetched">快照收录</span><span class="stat-v" id="statFetched">–</span></div>
+  <div class="stat"><span class="stat-k" data-i18n="stats.fetched">快照明细</span><span class="stat-v" id="statFetched">–</span></div>
   <div class="stat"><span class="stat-k" data-i18n="stats.stars">星标合计</span><span class="stat-v" id="statStars">–</span></div>
   <div class="stat"><span class="stat-k" data-i18n="stats.langs">语言</span><span class="stat-v" id="statLangs">–</span></div>
-  <div class="stat"><span class="stat-k" data-i18n="stats.verified">LICENSE 已核实</span><span class="stat-v" id="statVerified">–</span></div>
+  <div class="stat"><span class="stat-k" data-i18n="stats.hits">发现排除关键词</span><span class="stat-v" id="statVerified">–</span></div>
 </section>
 
 <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
@@ -108,7 +113,7 @@
   <div class="langs" id="langs" role="group" aria-label="按语言筛选" data-i18n-label="list.langsLabel"></div>
   <div class="wall" id="wall"></div>
   <button class="more" id="more" type="button">再加载 60 个</button>
-  <p class="note"><span data-i18n="list.note1">收录条件：GitHub 搜索 API 在 README 里命中“MITNC-1.0”。顶部的数是搜索命中的总数；接口一次最多返回 1000 条，所以名单只有</span> <b id="noteFetched">–</b> <span data-i18n="list.note2">个，是快照加上刚取回的星标前 100 名。“LICENSE 已核实”指抽查仓库根目录的 LICENSE 文件，确认里面有 NO CLAUDE 字样，只抽查了星标前 500 名。没核实的不代表没用上，可能是 LICENSE 换了文件名，或者 README 里只是提了一嘴。</span></p>
+  <p class="note" id="evidence"><span data-i18n="list.note1">收录条件：GitHub 搜索 API 在 README 里命中“MITNC-1.0”。顶部的数是本次打开时搜索命中的总数；接口一次最多返回 1000 条，所以本页名单只有</span> <b id="noteFetched">–</b> <span data-i18n="list.note2">个，是快照加上本次打开取回的星标前 100 名去重后的结果。README 命中不等于换了许可证。“发现排除关键词”指抽查了仓库根目录的 LICENSE 文件，里面出现 NO CLAUDE 字样；这可能是别的许可证或变体，不等于采用了 MITNC 模板。</span> <span id="noteStats"></span> <span id="noteHistory"></span></p>
 </section>
 <section class="section" id="memes">
   <header class="section-head">
