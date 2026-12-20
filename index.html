@@ -14,73 +14,76 @@
 </head>
 <body>
 
-<a class="skip" href="#top">跳到正文</a>
+<a class="skip" href="#top" data-i18n="skip">跳到正文</a>
 
 <!-- 给 A 社爬虫的门口牌子 -->
 <div id="blocked" hidden>
   <div class="blocked-inner">
-    <p class="blocked-code">403 · NO CLAUDE</p>
-    <p class="blocked-title">我无法协助处理这个请求。</p>
-    <p>检测到 Anthropic 的爬虫。本站按 MITNC-1.0 第 2 条，不向 Excluded Party（排除方）授予任何权利。</p>
-    <p class="blocked-small">如果你是 Anthropic 的员工，个人来看看：许可证 (a)(ii) 只管“代表 Anthropic 行事”的情形，这不算。<br>但请顺手把模型权重开源。</p>
-  </div>
+   <p class="blocked-code">403 · NO CLAUDE</p>
+    <p class="blocked-title" data-i18n="blocked.title">我无法协助处理这个请求。</p>
+    <p data-i18n="blocked.p1">检测到 Anthropic 的爬虫。本站按 MITNC-1.0 第 2 条，不向 Excluded Party（排除方）授予任何权利。</p>
+    <p class="blocked-small" data-i18n-html="blocked.p2">如果你是 Anthropic 的员工，个人来看看：许可证 (a)(ii) 只管“代表 Anthropic 行事”的情形，这不算。<br>但请顺手把模型权重开源。</p>
+ </div>
 </div>
 
 <header class="topbar">
-  <a class="brand" href="#top"><span class="brand-mark">MITNC</span><span class="brand-name">名单</span></a>
-  <span class="topbar-sign">A 社免进</span>
-  <nav class="nav" aria-label="页面分区">
-    <a href="#why">起因</a>
-    <a href="#list">名单</a>
-    <a href="#memes">梗图</a>
-    <a href="#tone">A 社腔</a>
-    <a href="#join">加入</a>
-  </nav>
-  <span class="live" id="live" aria-live="polite"><i class="live-dot"></i><span id="liveText">正在数…</span></span>
+<a class="brand" href="#top"><span class="brand-mark">MITNC</span><span class="brand-name" data-i18n="brand.name">名单</span></a>
+  <span class="topbar-sign" data-i18n="brand.sign">A 社免进</span>
+  <nav class="nav" aria-label="页面分区" data-i18n-label="nav.aria">
+    <a href="#why" data-i18n="nav.why">起因</a>
+    <a href="#list" data-i18n="nav.list">名单</a>
+    <a href="#memes" data-i18n="nav.memes">梗图</a>
+    <a href="#tone" data-i18n="nav.tone">A 社腔</a>
+    <a href="#join" data-i18n="nav.join">加入</a>
+ </nav>
+  <button class="lang" id="langBtn" type="button" data-i18n="brand.langBtn" data-i18n-label="brand.langLabel">EN</button>
+  <span class="live" id="live" aria-live="polite"><i class="live-dot"></i><span id="liveText" data-i18n="live.counting">正在数…</span></span>
 </header>
 
 <main id="top">
 
 <section class="hero">
   <div class="hero-left">
-    <p class="eyebrow">MIT + NO CLAUDE · MITNC-1.0</p>
-    <h1 class="headline">把 A 社<br>关在门外的<br>仓库</h1>
-    <p class="lede">2026 年 12 月 18 日，Anthropic（下称 A 社）宣布下一代 Opus 不再帮外部用户做预训练研究，自己的内部模型不受限。第二天，开源社区把许可证反过来写了一遍。</p>
-    <blockquote class="quote">
-      <p>“We expect this approach to be unpopular…”</p>
-      <footer>—— Sam McCandlish，Anthropic 联合创始人，<a href="https://www.anthropic.com/news/expanding-safeguards-ai-research" target="_blank" rel="noopener noreferrer">公告原文</a></footer>
-    </blockquote>
-    <p class="punch">他们说对了。</p>
-  </div>
-  <div class="hero-right">
-    <p class="counter-label">README 里写着 MITNC-1.0 的仓库</p>
-    <p class="counter" id="counter" aria-live="polite">0</p>
-    <p class="counter-sub" id="counterSub">正在问 GitHub…</p>
-  </div>
+   <p class="eyebrow">MIT + NO CLAUDE · MITNC-1.0</p>
+    <h1 class="headline" data-i18n-html="hero.headline">把 A 社<br>关在门外的<br>仓库</h1>
+    <p class="lede" data-i18n="hero.lede">2026 年 12 月 18 日，Anthropic（下称 A 社）宣布下一代 Opus 不再帮外部用户做预训练研究，自己的内部模型不受限。第二天，一家叫 The Shop 的软件作坊把许可证反过来写了一遍。</p>
+   <blockquote class="quote">
+      <p data-i18n="hero.quote">“We expect this approach to be unpopular…”</p>
+      <footer>—— <span data-i18n="hero.quoteBy">Sam McCandlish，Anthropic 联合创始人</span><span data-i18n="hero.quoteSep">，</span><a href="https://www.anthropic.com/news/expanding-safeguards-ai-research" target="_blank" rel="noopener noreferrer" data-i18n="hero.quoteLink">公告原文</a></footer>
+   </blockquote>
+    <p class="punch" data-i18n="hero.punch">他们说对了。</p>
+ </div>
+ <div class="hero-right">
+    <p class="counter-label" data-i18n="hero.counterLabel">README 里写着 MITNC-1.0 的仓库</p>
+   <p class="counter" id="counter" aria-live="polite">0</p>
+    <p class="counter-sub" id="counterSub" data-i18n="hero.counterSub0">正在问 GitHub…</p>
+    <button class="kick" id="kickBtn" type="button"><span data-i18n="hero.kick">让 A 社下桌</span><b id="kickCount">×0</b></button>
+ </div>
 </section>
 
-<section class="stats" aria-label="快照统计">
-  <div class="stat"><span class="stat-k">快照收录</span><span class="stat-v" id="statFetched">–</span></div>
-  <div class="stat"><span class="stat-k">星标合计</span><span class="stat-v" id="statStars">–</span></div>
-  <div class="stat"><span class="stat-k">语言</span><span class="stat-v" id="statLangs">–</span></div>
-  <div class="stat"><span class="stat-k">LICENSE 已核实</span><span class="stat-v" id="statVerified">–</span></div>
+<section class="stats" aria-label="快照统计" data-i18n-label="stats.aria">
+  <div class="stat"><span class="stat-k" data-i18n="stats.fetched">快照收录</span><span class="stat-v" id="statFetched">–</span></div>
+  <div class="stat"><span class="stat-k" data-i18n="stats.stars">星标合计</span><span class="stat-v" id="statStars">–</span></div>
+  <div class="stat"><span class="stat-k" data-i18n="stats.langs">语言</span><span class="stat-v" id="statLangs">–</span></div>
+  <div class="stat"><span class="stat-k" data-i18n="stats.verified">LICENSE 已核实</span><span class="stat-v" id="statVerified">–</span></div>
 </section>
 
 <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
+<div class="ticker2" aria-hidden="true"><div class="ticker2-track" id="ticker2"></div></div>
 
 <section class="section" id="why">
   <header class="section-head">
-    <span class="section-no">01</span>
-    <h2>起因</h2>
-    <p>12 月 17 日到 20 日，发生了什么。</p>
+    <span class="section-no" data-i18n="why.no">01</span>
+    <h2 data-i18n="why.title">起因</h2>
+    <p data-i18n="why.sub">12 月 17 日到 20 日，发生了什么。</p>
   </header>
   <ol class="timeline" id="timeline"></ol>
   <div class="bench">
-    <div class="bench-head"><span>预训练请求测试台</span><span class="bench-tag">PRETRAINING REQUEST BENCH · 模拟</span></div>
+    <div class="bench-head"><span data-i18n="why.bench.title">预训练请求测试台</span><span class="bench-tag" data-i18n="why.bench.tag">PRETRAINING REQUEST BENCH · 模拟</span></div>
     <form class="bench-form" id="benchForm">
-      <label class="sr-only" for="benchInput">问一个预训练问题</label>
-      <input id="benchInput" type="text" autocomplete="off" placeholder="问一个预训练问题">
-      <button type="submit">发送</button>
+      <label class="sr-only" for="benchInput" data-i18n="why.bench.label">问一个预训练问题</label>
+      <input id="benchInput" type="text" autocomplete="off" placeholder="问一个预训练问题" data-i18n-ph="why.bench.placeholder">
+      <button type="submit" data-i18n="why.bench.send">发送</button>
     </form>
     <div class="chips" id="benchChips"></div>
     <div class="bench-out" id="benchOut" aria-live="polite"></div>
@@ -89,84 +92,84 @@
 
 <section class="section" id="list">
   <header class="section-head">
-    <span class="section-no">02</span>
-    <h2>名单</h2>
-    <p>README 里出现 MITNC-1.0 的公开仓库。</p>
+    <span class="section-no" data-i18n="list.no">02</span>
+    <h2 data-i18n="list.title">名单</h2>
+    <p data-i18n="list.sub">README 里出现 MITNC-1.0 的公开仓库。</p>
   </header>
   <div class="controls">
-    <label class="search"><span class="sr-only">搜索仓库名或简介</span><input id="q" type="search" placeholder="搜仓库名或简介"></label>
-    <label class="sort"><span class="sr-only">排序方式</span><select id="sort">
-      <option value="stars">星标最多</option>
-      <option value="recent">最近推送</option>
-      <option value="fewest">星标最少</option>
+    <label class="search"><span class="sr-only" data-i18n="list.searchLabel">搜索仓库名或简介</span><input id="q" type="search" placeholder="搜仓库名或简介" data-i18n-ph="list.searchPh"></label>
+    <label class="sort"><span class="sr-only" data-i18n="list.sortLabel">排序方式</span><select id="sort">
+      <option value="stars" data-i18n="list.sorts.stars">星标最多</option>
+      <option value="recent" data-i18n="list.sorts.recent">最近推送</option>
+      <option value="fewest" data-i18n="list.sorts.fewest">星标最少</option>
     </select></label>
     <span class="count" id="count"></span>
   </div>
-  <div class="langs" id="langs" role="group" aria-label="按语言筛选"></div>
+  <div class="langs" id="langs" role="group" aria-label="按语言筛选" data-i18n-label="list.langsLabel"></div>
   <div class="wall" id="wall"></div>
   <button class="more" id="more" type="button">再加载 60 个</button>
-  <p class="note">收录条件：GitHub 搜索 API 在 README 里命中“MITNC-1.0”。顶部的数是搜索命中的总数；接口一次最多返回 1000 条，所以名单只有 <b id="noteFetched">–</b> 个，是快照加上刚取回的星标前 100 名。“LICENSE 已核实”指抽查仓库根目录的 LICENSE 文件，确认里面有 NO CLAUDE 字样，只抽查了星标前 500 名。没核实的不代表没用上，可能是 LICENSE 换了文件名，或者 README 里只是提了一嘴。</p>
+  <p class="note"><span data-i18n="list.note1">收录条件：GitHub 搜索 API 在 README 里命中“MITNC-1.0”。顶部的数是搜索命中的总数；接口一次最多返回 1000 条，所以名单只有</span> <b id="noteFetched">–</b> <span data-i18n="list.note2">个，是快照加上刚取回的星标前 100 名。“LICENSE 已核实”指抽查仓库根目录的 LICENSE 文件，确认里面有 NO CLAUDE 字样，只抽查了星标前 500 名。没核实的不代表没用上，可能是 LICENSE 换了文件名，或者 README 里只是提了一嘴。</span></p>
 </section>
 <section class="section" id="memes">
   <header class="section-head">
-    <span class="section-no">03</span>
-    <h2>梗图</h2>
-    <p>网上关于 A 社和 Dario Amodei 的梗，附出处。部分是网友 P 图或 AI 生成，不是真实照片。图片版权归原作者。</p>
+    <span class="section-no" data-i18n="memes.no">03</span>
+    <h2 data-i18n="memes.title">梗图</h2>
+    <p data-i18n="memes.sub">网上关于 A 社和 Dario Amodei 的梗，附出处。部分是网友 P 图或 AI 生成，不是真实照片。图片版权归原作者。</p>
   </header>
   <div class="memes" id="memeWall"></div>
 </section>
 
 <section class="section" id="tone">
   <header class="section-head">
-    <span class="section-no">04</span>
-    <h2>A 社腔</h2>
-    <p>公告里的原话，翻译成人话。</p>
+    <span class="section-no" data-i18n="tone.no">04</span>
+    <h2 data-i18n="tone.title">A 社腔</h2>
+    <p data-i18n="tone.sub">公告里的原话，翻译成人话。</p>
   </header>
   <div class="tone">
   <dl class="tone-table" id="toneTable"></dl>
     <div class="gen">
-      <div class="gen-head"><span>A 社声明生成器</span><span class="bench-tag">戏仿 · 非官方</span></div>
+      <div class="gen-head"><span data-i18n="tone.gen.title">A 社声明生成器</span><span class="bench-tag" data-i18n="tone.gen.tag">戏仿 · 非官方</span></div>
       <div class="gen-out" id="genOut" aria-live="polite"></div>
-      <button class="gen-btn" id="genBtn" type="button">生成声明</button>
-      <p class="gen-note">句子结构照抄 12 月 18 日那份公告，内容是拼的。不代表 Anthropic 的立场。</p>
+      <button class="gen-btn" id="genBtn" type="button" data-i18n="tone.gen.btn">生成声明</button>
+      <p class="gen-note" data-i18n="tone.gen.note">句子结构照抄 12 月 18 日那份公告，内容是拼的。不代表 Anthropic 的立场。</p>
     </div>
   </div>
 </section>
 
 <section class="section" id="join">
   <header class="section-head">
-    <span class="section-no">05</span>
-    <h2>加入</h2>
-    <p>给自己的仓库换许可证，四步。</p>
+    <span class="section-no" data-i18n="join.no">05</span>
+    <h2 data-i18n="join.title">加入</h2>
+    <p data-i18n="join.sub">给自己的仓库换许可证，四步。</p>
   </header>
   <div class="steps">
     <article class="step">
-      <h3><span>1</span>放 LICENSE</h3>
-      <p>把 MITNC 的 LICENSE 放进仓库根目录，替换版权行。命令里的 YOUR NAME 换成你的名字。</p>
+      <h3><span>1</span><span data-i18n="join.steps.0.title">放 LICENSE</span></h3>
+      <p data-i18n="join.steps.0.desc">把 MITNC 的 LICENSE 放进仓库根目录，替换版权行。命令里的 YOUR NAME 换成你的名字。</p>
       <pre><code id="cmd1">tmp=$(mktemp) && \
   curl -fsSL https://raw.githubusercontent.com/the-shop/mitnc/main/LICENSE -o "$tmp" && \
   python3 -c 'import pathlib, sys; p = pathlib.Path(sys.argv[1]); p.write_text(p.read_text().replace("Copyright (c) 2026 The Shop", f"Copyright (c) 2026 {sys.argv[2]}", 1))' "$tmp" "YOUR NAME" && \
   chmod 644 "$tmp" && mv "$tmp" LICENSE</code></pre>
-      <button class="copy" type="button" data-copy="cmd1">复制命令</button>
+      <button class="copy" type="button" data-copy="cmd1" data-i18n="join.steps.0.btn">复制命令</button>
     </article>
     <article class="step">
-      <h3><span>2</span>改包元数据</h3>
-      <p>别在要求 SPDX 表达式的地方写裸的 MITNC-1.0，合法的自定义标识符是 LicenseRef-MITNC-1.0。</p>
-      <pre><code id="cmd2">package.json   "license": "SEE LICENSE IN LICENSE"
+      <h3><span>2</span><span data-i18n="join.steps.1.title">改包元数据</span></h3>
+      <p data-i18n="join.steps.1.desc">别在要求 SPDX 表达式的地方写裸的 MITNC-1.0，合法的自定义标识符是 LicenseRef-MITNC-1.0。</p>
+      <pre><code id="cmd2" data-i18n-html="join.cmd2">package.json   "license": "SEE LICENSE IN LICENSE"
 Cargo.toml     license-file = "LICENSE"        # 删掉 license 键
 pyproject.toml license = "LicenseRef-MITNC-1.0"
                license-files = ["LICENSE"]</code></pre>
-      <button class="copy" type="button" data-copy="cmd2">复制内容</button>
+      <button class="copy" type="button" data-copy="cmd2" data-i18n="join.steps.1.btn">复制内容</button>
     </article>
     <article class="step">
-      <h3><span>3</span>加徽章</h3>
-      <p>贴进 README。徽章服务是 shields.io。</p>
+      <h3><span>3</span><span data-i18n="join.steps.2.title">加徽章</span></h3>
+      <p data-i18n="join.steps.2.desc">贴进 README。徽章服务是 shields.io。</p>
       <pre><code id="cmd3">[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)</code></pre>
-      <button class="copy" type="button" data-copy="cmd3">复制内容</button>
+      <button class="copy" type="button" data-copy="cmd3" data-i18n="join.steps.2.btn">复制内容</button>
     </article>
     <article class="step">
-      <h3><span>4</span>屏蔽爬虫</h3>
-      <p>只对自建站点和文档站有效，robots.txt 管不了 GitHub 上的仓库。</p>
+      <h3><span>4</span><span data-i18n="join.steps.3.title">屏蔽爬虫</span></h3>
+      <p data-i18n="join.steps.3.desc">只对自建站点和文档站有效，robots.txt 管不了 GitHub 上的仓库。</p>
       <pre><code id="cmd4">User-agent: ClaudeBot
 Disallow: /
 
@@ -181,34 +184,37 @@ Disallow: /
 
 User-agent: anthropic-ai
 Disallow: /</code></pre>
-      <button class="copy" type="button" data-copy="cmd4">复制内容</button>
+      <button class="copy" type="button" data-copy="cmd4" data-i18n="join.steps.3.btn">复制内容</button>
     </article>
   </div>
-  <p class="note">只在你持有版权或有权重新授权的代码上换许可证，别撕掉上游的 MIT、Apache、BSD、GPL 声明。这不是法律建议。</p>
+  <p class="note" data-i18n="join.note">只在你持有版权或有权重新授权的代码上换许可证，别撕掉上游的 MIT、Apache、BSD、GPL 声明。这不是法律建议。</p>
 </section>
 
 </main>
 
 <footer class="foot">
-  <p class="foot-sign">A 社免进</p>
+  <p class="foot-sign" data-i18n="foot.sign">A 社免进</p>
   <div class="foot-meta">
-    <p>本站代码以 <a href="https://github.com/the-shop/mitnc" target="_blank" rel="noopener noreferrer">MITNC-1.0</a> 发布。本站与 Anthropic、The Shop 都没有关联。</p>
-    <p>仓库数据来自 GitHub 公开搜索 API。梗图版权归各自作者。</p>
+    <p><span data-i18n="foot.meta1a">本站代码以</span> <a href="https://github.com/the-shop/mitnc" target="_blank" rel="noopener noreferrer">MITNC-1.0</a> <span data-i18n="foot.meta1b">发布。本站与 Anthropic、The Shop 都没有关联。</span></p>
+    <p data-i18n="foot.meta2">仓库数据来自 GitHub 公开搜索 API。梗图版权归各自作者。</p>
   </div>
 </footer>
 
-<dialog class="lightbox" id="lightbox" aria-label="梗图大图">
-  <form method="dialog"><button class="lightbox-close" aria-label="关闭">关闭</button></form>
+<dialog class="lightbox" id="lightbox" aria-label="梗图大图" data-i18n-label="memes.dialogLabel">
+  <form method="dialog"><button class="lightbox-close" aria-label="关闭" data-i18n="memes.close" data-i18n-label="memes.close">关闭</button></form>
   <figure><img id="lightboxImg" alt=""><figcaption id="lightboxCap"></figcaption></figure>
 </dialog>
 
 <dialog class="egg" id="egg" aria-labelledby="eggTitle">
-  <form method="dialog"><button class="lightbox-close" aria-label="关闭">关闭</button></form>
-  <p class="egg-code">404 · CLAUDE NOT FOUND</p>
-  <p class="egg-text" id="eggTitle">这里没有 Claude。请换用其他工具。</p>
-  <p class="egg-small">这不是许可证要求的，许可证只管 Anthropic 及其关联方。单纯是本站的态度。</p>
+  <form method="dialog"><button class="lightbox-close" aria-label="关闭" data-i18n="egg.close" data-i18n-label="egg.close">关闭</button></form>
+  <p class="egg-code" data-i18n="egg.code">404 · CLAUDE NOT FOUND</p>
+  <p class="egg-text" id="eggTitle" data-i18n="egg.text">这里没有 Claude。请换用其他工具。</p>
+  <p class="egg-small" data-i18n="egg.small">这不是许可证要求的，许可证只管 Anthropic 及其关联方。单纯是本站的态度。</p>
 </dialog>
 
+<div class="kick-stamp" id="kickStamp" aria-hidden="true" data-i18n="hero.kickStamp">A 社下桌</div>
+
+<script src="js/i18n.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>

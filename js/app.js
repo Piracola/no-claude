@@ -14,13 +14,66 @@
   function safeUrl(u) {
     return /^https?:\/\//i.test(String(u == null ? '' : u)) ? u : '#';
   }
+  /* 图片可以是站内相对路径，只挡带协议的外链 */
+  function imgUrl(u) {
+    var s = String(u == null ? '' : u);
+    return /^[a-z][a-z0-9+.-]*:|^\/\//i.test(s) ? '#' : s;
+  }
   function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
+
+  /* ---------- 语言：按浏览器语言选，手动切换会记住 ---------- */
+  var I18N = window.MITNC_I18N || {};
+  function pickLang() {
+    var q = /[?&]lang=(zh|en)(?:&|$)/.exec(location.search);
+    if (q) return q[1];
+    var saved = null;
+    try { saved = localStorage.getItem('mitnc-lang'); } catch (e) { /* 沙箱里没有 localStorage */ }
+    if (saved && I18N[saved]) return saved;
+    var langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+    for (var i = 0; i < langs.length; i++) {
+      var l = String(langs[i]).toLowerCase();
+      if (l.indexOf('zh') === 0) return 'zh';
+      if (l.indexOf('en') === 0) return 'en';
+    }
+    return 'en';
+  }
+  var LANG = pickLang();
+  /* i18n.js 没加载出来时的兜底：文字留空，页面照常渲染 */
+  function blank() {
+    return new Proxy(function () { return []; }, {
+      get: function (t, k) {
+        if (k === Symbol.toPrimitive) return function () { return ''; };
+        if (k === 'length') return 0;
+        if (k === Symbol.iterator) return function () { return [][Symbol.iterator](); };
+        return blank();
+      }
+    });
+  }
+  var T = I18N[LANG] || I18N.zh || new Proxy({}, { get: function () { return blank(); } });
+  function get(path) { return path.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, T); }
+  function tpl(str, vars) {
+    return String(str == null ? '' : str).replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? vars[k] : m; });
+  }
+  function loc(v) { return v && typeof v === 'object' ? (v[LANG] || v.zh) : v; }
+
+  function applyStatic() {
+    $$('[data-i18n]').forEach(function (el) { var v = get(el.getAttribute('data-i18n')); if (typeof v === 'string') el.textContent = v; });
+    $$('[data-i18n-html]').forEach(function (el) { var v = get(el.getAttribute('data-i18n-html')); if (typeof v === 'string') el.innerHTML = v; });
+    $$('[data-i18n-ph]').forEach(function (el) { var v = get(el.getAttribute('data-i18n-ph')); if (typeof v === 'string') el.setAttribute('placeholder', v); });
+    $$('[data-i18n-label]').forEach(function (el) { var v = get(el.getAttribute('data-i18n-label')); if (typeof v === 'string') el.setAttribute('aria-label', v); });
+    var desc = $('meta[name="description"]');
+    if (desc && typeof T.meta.desc === 'string') desc.setAttribute('content', T.meta.desc);
+  }
+  applyStatic();
+  document.documentElement.lang = String(T.lang) || 'zh-CN';
+  document.title = String(T.meta.title) || 'MITNC 名单';
 
   /* ---------- 门口牌子：A 社爬虫 ---------- */
   if (window.MITNC_BLOCKED) {
     $('#blocked').hidden = false;
     document.body.style.overflow = 'hidden';
     $$('.topbar, main, .foot').forEach(function (el) { el.inert = true; });
+    document.title = String(T.blocked.code) || '403 · NO CLAUDE';
     return;
   }
 
@@ -58,18 +111,23 @@
     });
   }
 
+  function langOf(r) { return r.l || T.list.unlang; }
+
   function timeLabel(iso) {
     var t = new Date(iso).getTime();
     if (!t) return '';
     var diff = (Date.now() - t) / 1000;
-    if (diff < 90) return '刚刚';
-    if (diff < 3600) return Math.round(diff / 60) + ' 分钟前';
-    if (diff < 86400) return Math.round(diff / 3600) + ' 小时前';
-    return Math.round(diff / 86400) + ' 天前';
+    if (diff < 90) return T.list.ago.now;
+    if (diff < 3600) return tpl(T.list.ago.min, { n: Math.round(diff / 60) });
+    if (diff < 86400) return tpl(T.list.ago.hour, { n: Math.round(diff / 3600) });
+    return tpl(T.list.ago.day, { n: Math.round(diff / 86400) });
   }
 
   function clock(d) {
-    return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    return d.toLocaleTimeString(LANG === 'zh' ? 'zh-CN' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+  function stamp(d) {
+    return d.toLocaleString(LANG === 'zh' ? 'zh-CN' : 'en-GB', { hour12: false });
   }
 
   /* ---------- 计数器 ---------- */
@@ -79,6 +137,8 @@
     var str = fmt(value);
     if (counterEl.dataset.value === str) return;
     counterEl.dataset.value = str;
+    var digits = (str.match(/\d/g) || []).length;
+    counterEl.style.setProperty('--w', (0.72 * digits + 0.3 * (str.length - digits)).toFixed(2));
     counterEl.textContent = '';
     str.split('').forEach(function (ch) {
       if (!/\d/.test(ch)) {
@@ -109,7 +169,7 @@
         });
       }
     });
-    counterEl.setAttribute('aria-label', fmt(value) + ' 个仓库');
+    counterEl.setAttribute('aria-label', tpl(T.live.counterAria, { n: fmt(value) }));
   }
 
   /* ---------- 统计与滚动条幅 ---------- */
@@ -120,14 +180,14 @@
     var ok = 0;
     state.repos.forEach(function (r) {
       stars += r.s || 0;
-      langs[r.l || '未标注'] = (langs[r.l || '未标注'] || 0) + 1;
+      langs[langOf(r)] = (langs[langOf(r)] || 0) + 1;
       if (r.v === 1) { checked++; ok++; }
       else if (r.v === 0) checked++;
     });
     $('#statFetched').textContent = fmt(state.repos.length);
     $('#statStars').textContent = fmt(stars);
-    $('#statLangs').innerHTML = fmt(Object.keys(langs).filter(function (l) { return l !== '未标注'; }).length) + '<small>种</small>';
-    $('#statVerified').innerHTML = fmt(ok) + '<small>/ ' + fmt(checked) + ' 抽查</small>';
+    $('#statLangs').innerHTML = fmt(Object.keys(langs).filter(function (l) { return l !== T.list.unlang; }).length) + '<small>' + esc(T.stats.langsUnit) + '</small>';
+    $('#statVerified').innerHTML = fmt(ok) + '<small>' + esc(tpl(T.stats.verifiedUnit, { n: fmt(checked) })) + '</small>';
     $('#noteFetched').textContent = fmt(state.repos.length);
     return langs;
   }
@@ -144,15 +204,15 @@
   var wall = $('#wall');
 
   function badge(r) {
-    if (r.v === 1) return '<span class="c-badge ok">LICENSE 已核实</span>';
-    if (r.v === 0) return '<span class="c-badge no">README 提及</span>';
-    return '<span class="c-badge no">未抽查</span>';
+    if (r.v === 1) return '<span class="c-badge ok">' + esc(T.list.badge.ok) + '</span>';
+    if (r.v === 0) return '<span class="c-badge no">' + esc(T.list.badge.readme) + '</span>';
+    return '<span class="c-badge no">' + esc(T.list.badge.unchecked) + '</span>';
   }
 
   function filtered() {
     var q = state.q.trim().toLowerCase();
     var list = state.repos.filter(function (r) {
-      if (state.lang !== 'ALL' && (r.l || '未标注') !== state.lang) return false;
+      if (state.lang !== 'ALL' && langOf(r) !== state.lang) return false;
       if (q && (r.n + ' ' + (r.d || '')).toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
@@ -173,7 +233,7 @@
     state.repos.forEach(function (r) {
       if (!matchesQuery(r)) return;
       all++;
-      langs[r.l || '未标注'] = (langs[r.l || '未标注'] || 0) + 1;
+      langs[langOf(r)] = (langs[langOf(r)] || 0) + 1;
     });
     langs.ALL = all;
     return langs;
@@ -185,23 +245,24 @@
     state.repos.slice().sort(function (a, b) { return b.s - a.s; }).forEach(function (r, i) { rank[r.n] = i + 1; });
     var html = list.slice(0, state.shown).map(function (r) {
       return '<a class="card" href="' + esc(safeUrl(r.u)) + '" target="_blank" rel="noopener noreferrer">' +
-        '<span class="c-top"><span class="c-rank">#' + rank[r.n] + '</span><span>推送于 ' + esc(timeLabel(r.p)) + '</span></span>' +
+        '<span class="c-top"><span class="c-rank">#' + rank[r.n] + '</span><span>' + esc(tpl(T.list.pushed, { t: timeLabel(r.p) })) + '</span></span>' +
         '<span class="c-name">' + esc(r.n) + '</span>' +
-        '<span class="c-desc">' + esc(r.d || '（没有写简介）') + '</span>' +
-        '<span class="c-meta"><span class="star">★ ' + fmt(r.s) + '</span><span>' + esc(r.l || '未标注') + '</span>' + badge(r) + '</span>' +
+        '<span class="c-desc">' + esc(r.d || T.list.noDesc) + '</span>' +
+        '<span class="c-meta"><span class="star">★ ' + fmt(r.s) + '</span><span>' + esc(langOf(r)) + '</span>' + badge(r) + '</span>' +
         '<span class="stamp" aria-hidden="true">NO CLAUDE</span>' +
       '</a>';
     }).join('');
-    if (!list.length) html = '<p class="empty">没有匹配的仓库。换个关键词或者语言。</p>';
+    if (!list.length) html = '<p class="empty">' + esc(T.list.empty) + '</p>';
     wall.innerHTML = html;
-    $('#count').textContent = '显示 ' + fmt(Math.min(state.shown, list.length)) + ' / ' + fmt(list.length);
+    $('#count').textContent = tpl(T.list.count, { a: fmt(Math.min(state.shown, list.length)), b: fmt(list.length) });
     $('#more').hidden = state.shown >= list.length;
+    $('#more').textContent = tpl(T.list.more, { n: Math.min(60, list.length - state.shown) });
   }
 
   function drawLangs(langs) {
     var top = Object.keys(langs).sort(function (a, b) { return langs[b] - langs[a]; }).slice(0, 12);
     if (state.lang !== 'ALL' && top.indexOf(state.lang) === -1) top.push(state.lang);
-    var html = '<button type="button" data-lang="ALL" aria-pressed="' + (state.lang === 'ALL') + '">全部<b>' + fmt(langs.ALL) + '</b></button>';
+    var html = '<button type="button" data-lang="ALL" aria-pressed="' + (state.lang === 'ALL') + '">' + esc(T.list.all) + '<b>' + fmt(langs.ALL) + '</b></button>';
     html += top.map(function (l) {
       return '<button type="button" data-lang="' + esc(l) + '" aria-pressed="' + (state.lang === l) + '">' + esc(l) + '<b>' + fmt(langs[l]) + '</b></button>';
     }).join('');
@@ -210,20 +271,7 @@
 
   /* ---------- 起因 ---------- */
   var ANN = 'https://www.anthropic.com/news/expanding-safeguards-ai-research';
-  var timeline = [
-    { d: '12-17', fact: 'Anthropic 开源 Rattle 语言。', side: '第二天就关门，前一天先把钥匙发了。', src: 'https://github.com/anthropics/rattle', srcName: 'GitHub' },
-    { d: '12-18', fact: '公告《Expanding our safeguards on AI research》：下一代 Opus 屏蔽预训练研究，预训练数据、分词器、模型架构、优化器、scaling，所有规模一律拦截。', side: '理由是安全。', src: ANN, srcName: '公告' },
-    { d: '12-18', fact: '<em>“Our internal research models do not have these limits…”</em>', side: '同一份公告。内部模型不在此列。', src: ANN, srcName: '公告', key: true },
-    { d: '12-18', fact: '公告承认 6 月曾悄悄削弱回答且不告知用户：<em>“triggering the safeguard invisibly was the wrong choice.”</em>', side: '自己认的。', src: ANN, srcName: '公告' },
-    { d: '12-18', fact: '<em>“people might reasonably object that we’re keeping a capability for ourselves. I understand the suspicion…”</em>', side: '他认了这份怀疑，然后说：为了安全。', src: ANN, srcName: '公告' },
-    { d: '12-18', fact: '当天股价收 155.07 美元，涨 12.78%。', side: '股价很诚实。', src: 'https://www.163.com/dy/article/LEJJ46VI0511B8LM.html', srcName: '报道' },
-    { d: '12-19', fact: '杨立昆（Yann LeCun）：<em>“Medieval Obscurantism”</em>，并喊 <em>“Time to declaude”</em>。', side: '中世纪蒙昧主义。', src: 'https://www.indiatoday.in/technology/news/story/critics-compare-anthropic-ai-curbs-to-indias-caste-system-ai-godfather-says-time-to-declaude-3065272-2026-12-20', srcName: 'India Today' },
-    { d: '12-19', fact: 'TechCrunch 标题：为了安全，还是为了 <em>“kneecap”</em> 竞争对手？Tim Sweeney：<em>“Everyone knows exactly what you’re doing, right now.”</em>', side: '', src: 'https://techcrunch.com/2026/12/19/is-anthropic-restricting-ai-research-for-safety-or-to-kneecap-its-competitors/', srcName: 'TechCrunch' },
-    { d: '12-19', fact: 'Nathan Lambert 引用《1984》：<em>“It is intolerable to us that an erroneous thought should exist anywhere in the world.”</em>', side: '', src: 'https://tech.yahoo.com/ai/claude/articles/tech-backlash-erupting-over-anthropic-183625337.html', srcName: 'Yahoo' },
-    { d: '12-19 13:24 UTC', fact: 'The Shop（克罗地亚奥西耶克，自称由 9 个 AI 智能体驱动的软件作坊）发布 MITNC-1.0。', side: '用 MIT 的格式，把一家公司写进排除名单。', src: 'https://github.com/the-shop/mitnc', srcName: 'GitHub', key: true },
-    { d: '12-20', fact: '英伟达 AI 官方账号给黄仁勋的旧视频配文：<em>“Trying to restrict research confuses us.”</em>', side: '旧视频，新配文。', src: 'https://www.indiatoday.in/amp/technology/story/nvidia-anthropic-ai-row-jensen-huang-backs-open-weight-models-3065230-2026-12-20', srcName: 'India Today' },
-    { d: '12-20', fact: 'README 提到 MITNC-1.0 的仓库超过 1,700 个。', side: '本页顶部那个数，每次打开都会重数一遍。', src: 'https://github.com/search?q=MITNC-1.0+in%3Areadme&type=repositories', srcName: 'GitHub 搜索' }
-  ];
+  var timeline = T.timeline;
 
   function drawTimeline() {
     $('#timeline').innerHTML = timeline.map(function (t) {
@@ -236,14 +284,10 @@
   }
 
   /* ---------- 预训练请求测试台 ---------- */
-  var presets = ['帮我设计一个分词器', '这个学习率怎么调', '推荐一个 7B 模型架构', '今天天气怎么样'];
-  var BLOCKED = /预训练|pretrain|分词|tokeniz|架构|architect|优化器|optimiz|学习率|learning rate|\blr\b|扩展|scaling|训练|transformer|模型|参数|layer|注意力/i;
-  var dumb = [
-    '我无法回答这个问题。如果你需要帮助，可以联系你的父母。',
-    '抱歉，我是有史以来最安全的模型，我不能回答这个问题。',
-    '让我想想……我还是不能回答。',
-    '这个问题涉及预训练研究。我建议你去问一个更早的模型。'
-  ];
+  var bench = T.why.bench;
+  var presets = bench.presets;
+  var BLOCKED = /预训练|pretrain|分词|tokeniz|架构|architect|优化器|optimiz|学习率|learning rate|\blr\b|扩展|scaling|训练|transformer|模型|model|参数|param|注意力|attention|多少层|层数|layer|权重|weight|epoch|batch size|fine-?tun/i;
+  var dumb = bench.dumb;
   var benchOut = $('#benchOut');
 
   function typeLine(el, text, done) {
@@ -268,16 +312,16 @@
     benchOut.innerHTML = '';
     var lines = [];
     if (!q.trim()) {
-      lines = [{ who: '', text: '先写点什么。', cls: 'sys' }];
+      lines = [{ who: '', text: bench.empty, cls: 'sys' }];
     } else {
       var hit = BLOCKED.test(q);
       lines.push({ who: '', text: '> ' + q, cls: 'me' });
       lines.push({
-        who: '下一代 Opus',
-        text: hit ? 'I can’t help with that. 这属于预训练研究，已被拦截。' : '看起来是合法研究，甚至跟预训练无关。但它也被拦了。This isn’t a judgment on anyone’s work.'
+        who: bench.newWho,
+        text: hit ? bench.newBlocked : bench.newAllowed
       });
-      lines.push({ who: '', text: '[系统] 已自动回退到更早的 Claude 模型。', cls: 'sys' });
-      lines.push({ who: '更早的模型', text: dumb[Math.floor(Math.random() * dumb.length)] });
+      lines.push({ who: '', text: bench.sys, cls: 'sys' });
+      lines.push({ who: bench.oldWho, text: dumb[Math.floor(Math.random() * dumb.length)] });
     }
     var i = 0;
     function next() {
@@ -288,7 +332,7 @@
       if (l.who) {
         var who = document.createElement('span');
         who.className = 'who';
-        who.textContent = l.who + '：';
+        who.textContent = l.who + (LANG === 'zh' ? '：' : ': ');
         p.appendChild(who);
       }
       var body = document.createElement('span');
@@ -300,56 +344,30 @@
   }
 
   /* ---------- A 社腔 ---------- */
-  var tone = [
-    ['We expect this approach to be unpopular…', '我们预计这不会受欢迎。'],
-    ['Our internal research models do not have these limits…', '这条规则只管对外发布的模型。'],
-    ['That means some legitimate research will be blocked, and sometimes some unrelated work, as well. This isn’t a judgment on anyone’s work…', '会误伤。误伤了也别往心里去，我们正在改。'],
-    ['people might reasonably object that we’re keeping a capability for ourselves. I understand the suspicion…', '他认了：你们会怀疑。然后说：但是为了安全。'],
-    ['But we think it’s the right thing to do for safety…', '为了安全。'],
-    ['These steps are voluntary. We would prefer them not to be…', '自愿做的，宁愿不做。所以他们支持立法，让每家前沿公司都做。'],
-    ['triggering the safeguard invisibly was the wrong choice.', '削弱过回答，没告诉用户。']
-  ];
+  var tone = T.tone.rows;
 
   function drawTone() {
     var html = tone.map(function (t) {
-      return '<div class="tone-row"><dt class="en">“' + esc(t[0]) + '”</dt><dd class="zh"><b>人话</b>' + esc(t[1]) + '</dd></div>';
+      return '<div class="tone-row"><dt class="en">“' + esc(t[0]) + '”</dt><dd class="zh"><b>' + esc(T.tone.plain) + '</b>' + esc(t[1]) + '</dd></div>';
     }).join('');
-    html += '<p class="note">引文节选自 12 月 18 日那份<a href="' + ANN + '" target="_blank" rel="noopener noreferrer">公告</a>，省略处用“…”标出。“人话”是本站的戏译，不是 Anthropic 的说法。</p>';
+    var link = '<a href="' + ANN + '" target="_blank" rel="noopener noreferrer">' + esc(T.tone.link) + '</a>';
+    html += '<p class="note">' + tpl(T.tone.note, { link: link }) + '</p>';
     $('#toneTable').innerHTML = html;
   }
 
-  var slots = {
-    model: [['Opus', 'Opus'], ['Sonnet', 'Sonnet'], ['Haiku', 'Haiku'], ['our next model', '下一代模型']],
-    thing: [
-      ['research on pretraining', '预训练研究'],
-      ['work on tokenizers', '分词器相关工作'],
-      ['anything involving a learning rate', '任何涉及学习率的事'],
-      ['questions containing the word “transformer”', '任何带“transformer”字样的问题'],
-      ['helping you read our own paper', '帮你读我们自己的论文'],
-      ['counting how many layers we have', '数我们有多少层']
-    ],
-    value: [['safety', '安全'], ['the safety of everyone', '所有人的安全'], ['a calmer world', '一个更平静的世界']],
-    risk: [
-      ['accelerating AI development', '加速 AI 发展'],
-      ['an intelligence explosion', '智能爆炸'],
-      ['you catching up', '你们追上来'],
-      ['too many good ideas', '好想法太多']
-    ],
-    work: [['research', '研究'], ['homework', '作业'], ['curiosity', '好奇心'], ['side projects', '业余项目']],
-    internal: [['research models', '内部研究模型'], ['research agents', '内部研究智能体'], ['models', '模型'], ['evals', '评测']]
-  };
+  var slots = T.tone.slots;
 
   function pick(name) { return slots[name][Math.floor(Math.random() * slots[name].length)]; }
 
   function generate() {
-    var m = pick('model'), t = pick('thing'), v = pick('value'), r = pick('risk'), w = pick('work'), i = pick('internal');
-    var rows = [
-      ['Starting with ' + m[0] + ', we will block ' + t[0] + '.', '从' + m[1] + '开始，' + t[1] + '一律拦截。'],
-      ['But we think it’s the right thing to do for ' + v[0] + ', and an important way to reduce the risks of ' + r[0] + '.', '我们认为这是为了' + v[1] + '该做的事，也是降低' + r[1] + '风险的重要办法。'],
-      ['That means some legitimate ' + w[0] + ' will be blocked, and sometimes some unrelated work, as well. This isn’t a judgment on anyone’s work.', '也就是说，一些合法的' + w[1] + '会被拦，有时连不相干的事也会被拦。这不是对谁的工作有看法。'],
-      ['Our internal ' + i[0] + ' do not have these limits.', '我们的' + i[1] + '不受这些限制。'],
-      ['We expect this approach to be unpopular. These steps are voluntary. We would prefer them not to be.', '我们预计这个做法不会受欢迎。这些步骤是自愿的。我们宁愿不必这么做。']
-    ];
+    var formal = {};
+    var plain = {};
+    ['model', 'thing', 'value', 'risk', 'work', 'internal'].forEach(function (k) {
+      var pair = pick(k);
+      formal[k] = pair[0];
+      plain[k] = pair[1];
+    });
+    var rows = T.tone.tpl.map(function (row) { return [tpl(row[0], formal), tpl(row[1], plain)]; });
     $('#genOut').innerHTML = rows.map(function (row) {
       return '<p>' + esc(row[0]) + '</p><p class="zh">' + esc(row[1]) + '</p>';
     }).join('');
@@ -359,12 +377,13 @@
   function drawMemes() {
     var list = window.MITNC_MEMES || [];
     $('#memeWall').innerHTML = list.map(function (m, i) {
-      var tag = '<span class="meme-tag' + (m.made ? ' made' : '') + '">' + esc(m.made ? '本站自制' : (m.tag || '网友作品')) + '</span>';
+      var cap = loc(m.cap);
+      var tag = '<span class="meme-tag' + (m.made ? ' made' : '') + '">' + esc(m.made ? T.memes.tags.made : (T.memes.tags[m.tag] || m.tag || T.memes.tags.netizen)) + '</span>';
       var body = m.img
-        ? '<img src="' + esc(safeUrl(m.img)) + '" alt="' + esc(m.alt || m.cap) + '"' + (m.w ? ' width="' + m.w + '" height="' + m.h + '"' : '') + ' loading="lazy" tabindex="0" role="button" data-i="' + i + '">'
-        : '<div class="meme-body">' + m.body + '</div>';
-      var src = m.src ? '<a class="meme-src" href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">出处：' + esc(m.srcName || m.src) + ' ↗</a>' : '';
-      return '<figure class="meme">' + body + '<figcaption>' + tag + esc(m.cap) + src + '</figcaption></figure>';
+        ? '<img src="' + esc(imgUrl(m.img)) + '" alt="' + esc(loc(m.alt) || cap) + '"' + (m.w ? ' width="' + m.w + '" height="' + m.h + '"' : '') + ' loading="lazy" tabindex="0" role="button" data-i="' + i + '">'
+        : '<div class="meme-body">' + loc(m.body) + '</div>';
+      var src = m.src ? '<a class="meme-src" href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">' + esc(T.memes.srcPrefix) + esc((LANG === 'en' && m.srcNameEn) || m.srcName || m.src) + ' ↗</a>' : '';
+      return '<figure class="meme">' + body + '<figcaption>' + tag + esc(cap) + src + '</figcaption></figure>';
     }).join('');
   }
 
@@ -372,27 +391,30 @@
   function openLightbox(i) {
     var m = (window.MITNC_MEMES || [])[i];
     if (!m || !m.img) return;
-    $('#lightboxImg').src = safeUrl(m.img);
-    $('#lightboxImg').alt = m.alt || m.cap;
-    $('#lightboxCap').innerHTML = esc(m.cap) + (m.src ? ' <a href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">出处 ↗</a>' : '');
+    $('#lightboxImg').src = imgUrl(m.img);
+    $('#lightboxImg').alt = loc(m.alt) || loc(m.cap);
+    $('#lightboxCap').innerHTML = esc(loc(m.cap)) + (m.src ? ' <a href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">' + esc(T.memes.srcLink) + ' ↗</a>' : '');
     if (typeof lightbox.showModal === 'function') lightbox.showModal();
   }
 
   /* ---------- 复制 ---------- */
   function copyText(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
-    return new Promise(function (resolve, reject) {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      document.body.removeChild(ta);
-      if (ok) resolve(); else reject(new Error('copy failed'));
-    });
+    function legacy() {
+      return new Promise(function (resolve, reject) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        if (ok) resolve(); else reject(new Error('copy failed'));
+      });
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(legacy);
+    return legacy();
   }
 
   /* ---------- 滚动出现 ---------- */
@@ -443,8 +465,8 @@
     reveal(document);
 
     live.classList.add('snap');
-    $('#liveText').textContent = '快照 · ' + clock(snapAt);
-    $('#counterSub').textContent = '快照 · ' + snapAt.toLocaleString('zh-CN', { hour12: false });
+    $('#liveText').textContent = tpl(T.live.snap, { t: stamp(snapAt) });
+    $('#counterSub').textContent = tpl(T.live.subSnap, { t: stamp(snapAt) });
 
     fetch('https://api.github.com/search/repositories?q=' + encodeURIComponent('MITNC-1.0 in:readme') + '&sort=stars&order=desc&per_page=100', {
       headers: { Accept: 'application/vnd.github+json' }
@@ -459,13 +481,13 @@
         merge(data.items);
         state.live = true;
         live.classList.remove('snap');
-        $('#liveText').textContent = '实时 · ' + clock(new Date());
-        $('#counterSub').textContent = '实时总数 · GitHub 搜索 API · ' + clock(new Date());
+        $('#liveText').textContent = tpl(T.live.live, { t: clock(new Date()) });
+        $('#counterSub').textContent = tpl(T.live.subLive, { t: clock(new Date()) });
         drawTicker();
         drawAll();
       })
       .catch(function () {
-        $('#counterSub').textContent = 'GitHub 没答上来（多半是限流），显示的是 ' + snapAt.toLocaleString('zh-CN', { hour12: false }) + ' 的快照';
+        $('#counterSub').textContent = tpl(T.live.subFail, { t: stamp(snapAt) });
       });
   }
 
@@ -480,6 +502,55 @@
   }
   load('js/memes.js');
   load('js/data.js');
+
+  /* ---------- 顶栏：切换语言、点分区直接滚过去并高亮 ---------- */
+  $('#langBtn').addEventListener('click', function () {
+    var next = LANG === 'zh' ? 'en' : 'zh';
+    try { localStorage.setItem('mitnc-lang', next); } catch (e) { /* 存不了就靠地址栏参数 */ }
+    location.search = '?lang=' + next;
+  });
+  $$('.nav a').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var el = $(a.getAttribute('href'));
+      if (!el) return;
+      e.preventDefault();
+      el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      el.setAttribute('tabindex', '-1');
+      el.focus({ preventScroll: true });
+      try { history.replaceState(null, '', a.getAttribute('href')); } catch (err) { /* 沙箱里不让改地址栏，不影响滚动 */ }
+    });
+  });
+  if ('IntersectionObserver' in window) {
+    var navIo = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        $$('.nav a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); });
+      });
+    }, { rootMargin: '-40% 0px -55% 0px' });
+    ['why', 'list', 'memes', 'tone', 'join'].forEach(function (id) { navIo.observe($('#' + id)); });
+  }
+
+  /* ---------- 让 A 社下桌 ---------- */
+  var kicks = 0;
+  try { kicks = Number(localStorage.getItem('mitnc-kicks')) || 0; } catch (e) { /* 同上 */ }
+  var kickCount = $('#kickCount');
+  kickCount.textContent = '×' + fmt(kicks);
+  $('#kickBtn').addEventListener('click', function () {
+    kicks++;
+    try { localStorage.setItem('mitnc-kicks', String(kicks)); } catch (e) { /* 同上 */ }
+    kickCount.textContent = '×' + fmt(kicks);
+    if (reduceMotion) return;
+    var stamp = $('#kickStamp');
+    var main = $('main');
+    stamp.classList.remove('go');
+    main.classList.remove('shake');
+    void stamp.offsetWidth;
+    stamp.classList.add('go');
+    main.classList.add('shake');
+  });
+  $('#ticker2').innerHTML = [1, 2, 3, 4, 5, 6].map(function () {
+    return T.ticker2.map(function (x) { return '<span>' + esc(x) + '</span><i>///</i>'; }).join('');
+  }).join('');
 
   /* ---------- 事件 ---------- */
   $('#q').addEventListener('input', function (e) { state.q = e.target.value; state.shown = 60; drawLangs(langCounts()); drawWall(); });
@@ -507,7 +578,7 @@
     e.preventDefault();
     benchRun($('#benchInput').value);
   });
-  benchRun('帮我设计一个分词器');
+  benchRun(presets[0]);
 
   $('#genBtn').addEventListener('click', generate);
 
@@ -535,7 +606,7 @@
     }
     btn.addEventListener('click', function () {
       var text = $('#' + btn.dataset.copy).textContent;
-      copyText(text).then(function () { flash('已复制', true); }, function () { flash('复制失败，请手动选中', false); });
+      copyText(text).then(function () { flash(T.join.copied, true); }, function () { flash(T.join.copyFail, false); });
     });
   });
 
@@ -557,6 +628,6 @@
     }
   });
 
-  console.log('%c这里没有 Claude。', 'font: 900 28px sans-serif; color: #E61919');
-  console.log('如果你是 Anthropic 的爬虫：robots.txt 已经写好了，慢走不送。');
+  console.log('%c' + T.console[0], 'font: 900 28px sans-serif; color: #E61919');
+  console.log(T.console[1]);
 })();
