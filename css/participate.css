@@ -112,7 +112,6 @@
   color: var(--dim); vertical-align: middle;
 }
 
-@media (max-width: 860px) {
 /* ---------- 检查结果的分区 ---------- */
 .lookup-badge {
   display: inline-block; margin-top: 10px; padding: 2px 10px; border: 2px solid var(--ink);
@@ -130,6 +129,7 @@
 .lookup-sample { margin: 8px 0 0; padding: 12px; background: var(--ink); color: var(--paper); overflow-x: auto; }
 .lookup-sample code { font-family: var(--mono); font-size: 12.5px; white-space: pre; }
 
+@media (max-width: 860px) {
   .pt-path, .pt-box { border-right: 0; border-bottom: 1px solid var(--ink); }
   .pt-path:last-child, .pt-box:last-child { border-bottom: 0; }
 }

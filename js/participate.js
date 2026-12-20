@@ -98,6 +98,8 @@
     var out = [
       str(Q.textHead),
       tpl(str(Q.file), { by: str(P.quoteBy) }),
+      /* PRD 1.2：公告原文要带链接；海报图片上放不了可点链接，所以只加在文字里 */
+      str(Q.srcUrl),
      str(P.quote),
       str(Q.oursLabel) + (String(D.lang).indexOf('zh') === 0 ? '：' : ': ') + str(Q.oursText),
      str(H.punch),
@@ -142,7 +144,14 @@
 
   /* 图生成完就清掉「正在生成图片…」：图已经在弹窗里，状态条不留在半截 */
   function quiet(p) {
-    if (p && typeof p.then === 'function') p.then(function () { say(''); }, function () { say(''); });
+    if (!p || typeof p.then !== 'function') return;
+    var working = str((((ui.T || {}).share || {}).status || {}).working);
+    p.then(function (ok) {
+      /* 出图成功才清；失败或排不下时分享模块已经写了原因，不能自己擦掉 */
+      if (ok !== true) return;
+      if (working && ui.status && ui.status.textContent !== working) return;
+      say('');
+    }, function () { /* 失败提示留着 */ });
   }
 
   function el(doc, tag, cls, text) {

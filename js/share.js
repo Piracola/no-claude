@@ -730,8 +730,36 @@
   function restoreFocus() {
     var t = lastTrigger;
     lastTrigger = null;
-    if (!t || !t.focus) return;
-    try { t.focus({ preventScroll: true }); } catch (e) { try { t.focus(); } catch (e2) { /* 元素已经不在页面上 */ } }
+    var target = focusTarget(t);
+    if (!target) return;
+    try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) { /* 元素已经不在页面上 */ } }
+  }
+
+  /* 触发元素还能不能聚焦：已关闭的 dialog 里、已脱离页面或被禁用的都算不能 */
+  function focusable(el) {
+    if (!el || typeof el.focus !== 'function' || el.disabled) return false;
+    var doc = root.document;
+    if (doc && doc.body && typeof doc.body.contains === 'function' && !doc.body.contains(el)) return false;
+    var dlg = typeof el.closest === 'function' ? el.closest('dialog') : null;
+    if (dlg && !dlg.open) return false;
+    var hidden = typeof el.closest === 'function' ? el.closest('[hidden]') : null;
+    return !hidden;
+  }
+
+  /* 触发元素在已经关掉的弹窗里（灯箱里点「复制链接」后又开了文字弹窗）：
+     回到页面上同一张卡的按钮，而不是让焦点掉到 body */
+  function focusTarget(trigger, doc) {
+    doc = doc || root.document;
+    if (focusable(trigger)) return trigger;
+    var id = trigger && typeof trigger.getAttribute === 'function' ? trigger.getAttribute('data-id') : '';
+    if (!id || !doc || typeof doc.querySelectorAll !== 'function') return null;
+    var nodes = doc.querySelectorAll('button[data-id]');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n === trigger || n.getAttribute('data-id') !== id) continue;
+      if (focusable(n)) return n;
+    }
+    return null;
   }
 
   function ensureDom(ctx) {
@@ -1044,7 +1072,8 @@
     exportPoster: exportPoster,
     exportText: exportText,
     closeDialog: closeDialog,
-    closeAll: closeAll
+    closeAll: closeAll,
+    focusTarget: focusTarget
   };
 
   root.MITNC_SHARE = api;
