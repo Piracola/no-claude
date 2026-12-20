@@ -18,6 +18,12 @@ const at = (offsetMs) => new Date(NOW + offsetMs).toISOString().replace(/\.\d{3}
 const P = (offsetMs, total, over) => Object.assign({ observedAt: at(offsetMs), query: 'MITNC-1.0 in:readme', queryVersion: 1, readmeTotal: total }, over || {});
 const pts = (list) => M.validPoints({ points: list });
 const snapAt = '2026-12-20 09:22 UTC';
+/* 固定样本：Git 历史里 2026-12-20 的两个真实采样。仓库里的 history.js 每小时都在变，断言精确值的测试都用它 */
+const FIXED2 = { points: [
+  { observedAt: '2026-12-20T14:57:30Z', query: 'MITNC-1.0 in:readme', queryVersion: 1, readmeTotal: 3524 },
+  { observedAt: '2026-12-20T15:01:27Z', query: 'MITNC-1.0 in:readme', queryVersion: 1, readmeTotal: 3538 }
+] };
+const FIXED_TOTAL = 3538;
 
 test('只有时间可解析、总数是非负整数、有查询和口径版本的点才算有效', () => {
   const good = pts([P(-2 * HOUR, 10), P(-HOUR, 12), P(0, 11)]);
@@ -38,12 +44,12 @@ test('只有时间可解析、总数是非负整数、有查询和口径版本�
   assert.deepEqual(M.validPoints({ points: 'x' }), []);
 });
 
-test('仓库里的历史序列：两个点，最后有效值 3,538', () => {
+test('仓库里的历史序列：有效点按时间排序，最后一点和快照总数一致', () => {
   const real = M.validPoints(HISTORY);
-  assert.equal(real.length, 2);
-  assert.equal(real[real.length - 1].v, 3538);
-  assert.equal(real[real.length - 1].iso, '2026-12-20T15:01:27Z');
-  assert.deepEqual(real.map((p) => p.methodVersion), [null, null]);
+  assert.ok(real.length >= 1);
+  assert.equal(real[real.length - 1].v, SNAP.total);
+  for (let i = 1; i < real.length; i++) assert.ok(real[i].t >= real[i - 1].t, '时间乱序');
+  real.forEach((p) => assert.equal(p.methodVersion, null));
 });
 
 test('口径变了就分成两条线，不画在一条线上', () => {
@@ -204,8 +210,8 @@ function render(range, history, extra) {
 }
 const count = (html, re) => (html.match(re) || []).length;
 
-test('真实数据：默认近 7 天，两个点，24 小时净变化是样本不足，基线导入 1,367，没有第二视图', () => {
-  const el = render('d7');
+test('固定样本：默认近 7 天，两个点，24 小时净变化是样本不足，基线导入 1,367，没有第二视图', () => {
+  const el = render('d7', FIXED2, { snapTotal: FIXED_TOTAL });
   const html = el.innerHTML;
   assert.equal(el.hidden, false);
   assert.ok(html.includes('aria-pressed="true" data-range="d7"'.replace(' data-range', ' data-range')) || html.includes('data-range="d7" aria-pressed="true"'));
@@ -223,7 +229,7 @@ test('真实数据：默认近 7 天，两个点，24 小时净变化是样本�
 });
 
 test('每个点都能用键盘读到时间和值，并且有表格替代', () => {
-  const html = render('all').innerHTML;
+  const html = render('all', FIXED2, { snapTotal: FIXED_TOTAL }).innerHTML;
   assert.equal(count(html, /<button type="button" class="trend-dot/g), 2);
   assert.ok(html.includes('aria-label="2026-12-20 15:01 UTC，3,538，口径 MITNC-1.0 in:readme · 第 1 版"'));
   assert.ok(html.includes('data-text="2026-12-20 15:01 UTC · 3,538 · 口径 MITNC-1.0 in:readme · 第 1 版"'));
@@ -235,7 +241,7 @@ test('每个点都能用键盘读到时间和值，并且有表格替代', () =>
 });
 
 test('没有历史：说明记录起点和当前快照总数，不显示 0', () => {
-  const html = render('d7', { points: [] }).innerHTML;
+  const html = render('d7', { points: [] }, { snapTotal: FIXED_TOTAL }).innerHTML;
   assert.ok(html.includes(I18N.zh.trend.none));
   assert.ok(html.includes('当前快照总数：3,538（2026-12-20 09:22 UTC）。'));
   assert.ok(!html.includes('<polyline'));
