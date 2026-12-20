@@ -21,6 +21,11 @@
   }
   function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
 
+  /* 文案里的 {n} 换成仓库总数，向下取整到百位 */
+  function fill(s) {
+    return String(s == null ? '' : s).replace(/\{n\}/g, fmt(Math.floor(state.total / 100) * 100));
+  }
+
   /* ---------- 语言：按浏览器语言选，手动切换会记住 ---------- */
   var I18N = window.MITNC_I18N || {};
   function pickLang() {
@@ -277,8 +282,8 @@
     $('#timeline').innerHTML = timeline.map(function (t) {
       return '<li class="' + (t.key ? 'key' : '') + '">' +
         '<span class="tl-date">' + esc(t.d) + '</span>' +
-        '<span class="tl-fact">' + t.fact + '<a href="' + esc(t.src) + '" target="_blank" rel="noopener">' + esc(t.srcName) + ' ↗</a></span>' +
-        (t.side ? '<span class="tl-side">' + esc(t.side) + '</span>' : '<span class="tl-side" aria-hidden="true"></span>') +
+        '<span class="tl-fact">' + fill(t.fact) + '<a href="' + esc(t.src) + '" target="_blank" rel="noopener">' + esc(t.srcName) + ' ↗</a></span>' +
+        (t.side ? '<span class="tl-side">' + esc(fill(t.side)) + '</span>' : '<span class="tl-side" aria-hidden="true"></span>') +
       '</li>';
     }).join('');
   }
@@ -377,11 +382,11 @@
   function drawMemes() {
     var list = window.MITNC_MEMES || [];
     $('#memeWall').innerHTML = list.map(function (m, i) {
-      var cap = loc(m.cap);
+      var cap = fill(loc(m.cap));
       var tag = '<span class="meme-tag' + (m.made ? ' made' : '') + '">' + esc(m.made ? T.memes.tags.made : (T.memes.tags[m.tag] || m.tag || T.memes.tags.netizen)) + '</span>';
       var body = m.img
         ? '<img src="' + esc(imgUrl(m.img)) + '" alt="' + esc(loc(m.alt) || cap) + '"' + (m.w ? ' width="' + m.w + '" height="' + m.h + '"' : '') + ' loading="lazy" tabindex="0" role="button" data-i="' + i + '">'
-        : '<div class="meme-body">' + loc(m.body) + '</div>';
+        : '<div class="meme-body">' + fill(loc(m.body)) + '</div>';
       var src = m.src ? '<a class="meme-src" href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">' + esc(T.memes.srcPrefix) + esc((LANG === 'en' && m.srcNameEn) || m.srcName || m.src) + ' ↗</a>' : '';
       return '<figure class="meme">' + body + '<figcaption>' + tag + esc(cap) + src + '</figcaption></figure>';
     }).join('');
@@ -392,8 +397,8 @@
     var m = (window.MITNC_MEMES || [])[i];
     if (!m || !m.img) return;
     $('#lightboxImg').src = imgUrl(m.img);
-    $('#lightboxImg').alt = loc(m.alt) || loc(m.cap);
-    $('#lightboxCap').innerHTML = esc(loc(m.cap)) + (m.src ? ' <a href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">' + esc(T.memes.srcLink) + ' ↗</a>' : '');
+    $('#lightboxImg').alt = fill(loc(m.alt)) || fill(loc(m.cap));
+    $('#lightboxCap').innerHTML = esc(fill(loc(m.cap))) + (m.src ? ' <a href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">' + esc(T.memes.srcLink) + ' ↗</a>' : '');
     if (typeof lightbox.showModal === 'function') lightbox.showModal();
   }
 
@@ -454,7 +459,7 @@
     SNAP = window.MITNC_SNAPSHOT || SNAP;
     state.repos = SNAP.repos.slice();
     state.total = SNAP.total || SNAP.fetched || 0;
-    snapAt = SNAP.generatedAt ? new Date(SNAP.generatedAt) : new Date();
+    snapAt = new Date(SNAP.totalAt || SNAP.generatedAt || Date.now());
 
     drawTimeline();
     drawTone();
@@ -485,6 +490,9 @@
         $('#counterSub').textContent = tpl(T.live.subLive, { t: clock(new Date()) });
         drawTicker();
         drawAll();
+        drawTimeline();
+        drawMemes();
+        reveal(document);
       })
       .catch(function () {
         $('#counterSub').textContent = tpl(T.live.subFail, { t: stamp(snapAt) });

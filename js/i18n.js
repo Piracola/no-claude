@@ -76,7 +76,7 @@ window.MITNC_I18N = {
     memes: {
       no: '03', title: '梗图',
       sub: '网上关于 A 社和 Dario Amodei 的梗，附出处。部分是网友 P 图或 AI 生成，不是真实照片。图片版权归原作者。',
-      tags: { netizen: '网友作品', insider: '当事人', cover: '媒体封面', tv: '电视节目', project: '整活项目', old: '旧梗', made: '本站自制' },
+      tags: { netizen: '网友作品', insider: '当事人', cover: '媒体封面', project: '整活项目', old: '旧梗', made: '本站自制' },
       srcPrefix: '出处：',
       srcLink: '出处',
       close: '关闭',
@@ -164,7 +164,7 @@ window.MITNC_I18N = {
       { d: '12-19', fact: 'Nathan Lambert 引用《1984》：<em>“It is intolerable to us that an erroneous thought should exist anywhere in the world.”</em>', side: '', src: 'https://tech.yahoo.com/ai/claude/articles/tech-backlash-erupting-over-anthropic-183625337.html', srcName: 'Yahoo' },
       { d: '12-19 13:24 UTC', fact: 'The Shop（克罗地亚奥西耶克，自称由 9 个 AI 智能体驱动的软件作坊）发布 MITNC-1.0。', side: 'MIT 改一行，A 社下桌。', src: 'https://github.com/the-shop/mitnc', srcName: 'GitHub', key: true },
       { d: '12-20', fact: '英伟达官方 X 账号给黄仁勋的旧视频配文：<em>“Trying to restrict research confuses us.”</em>', side: '旧视频，新配文。', src: 'https://www.indiatoday.in/amp/technology/story/nvidia-anthropic-ai-row-jensen-huang-backs-open-weight-models-3065230-2026-12-20', srcName: 'India Today' },
-      { d: '12-20', fact: 'README 提到 MITNC-1.0 的仓库超过 1,700 个。', side: '本页顶部那个数，每次打开都会重数一遍。', src: 'https://github.com/search?q=MITNC-1.0+in%3Areadme&type=repositories', srcName: 'GitHub 搜索' }
+      { d: '12-20', fact: 'README 提到 MITNC-1.0 的仓库超过 {n} 个。', side: '本页顶部那个数，每次打开都会重数一遍。', src: 'https://github.com/search?q=MITNC-1.0+in%3Areadme&type=repositories', srcName: 'GitHub 搜索' }
     ]
   },
   en: {
@@ -244,7 +244,7 @@ window.MITNC_I18N = {
     memes: {
       no: '03', title: 'Memes',
       sub: 'Memes about Anthropic and Dario Amodei, with sources. Some are photoshopped or AI-generated, not real photos. Images belong to their authors.',
-      tags: { netizen: 'netizen', insider: 'insider', cover: 'magazine cover', tv: 'TV', project: 'joke project', old: 'throwback', made: 'made here' },
+      tags: { netizen: 'netizen', insider: 'insider', cover: 'magazine cover', project: 'joke project', old: 'throwback', made: 'made here' },
       srcPrefix: 'source: ',
       srcLink: 'source',
       close: 'Close',
@@ -332,7 +332,7 @@ window.MITNC_I18N = {
       { d: '12-19', fact: 'Nathan Lambert quotes “1984”: <em>“It is intolerable to us that an erroneous thought should exist anywhere in the world.”</em>', side: '', src: 'https://tech.yahoo.com/ai/claude/articles/tech-backlash-erupting-over-anthropic-183625337.html', srcName: 'Yahoo' },
       { d: '12-19 13:24 UTC', fact: 'The Shop (Osijek, Croatia, a software workshop that says it is run by 9 AI agents) publishes MITNC-1.0.', side: 'One line changed in MIT, and Anthropic is off the table.', src: 'https://github.com/the-shop/mitnc', srcName: 'GitHub', key: true },
       { d: '12-20', fact: 'NVIDIA’s official X account captions an old Jensen Huang video: <em>“Trying to restrict research confuses us.”</em>', side: 'Old video, new caption.', src: 'https://www.indiatoday.in/amp/technology/story/nvidia-anthropic-ai-row-jensen-huang-backs-open-weight-models-3065230-2026-12-20', srcName: 'India Today' },
-      { d: '12-20', fact: 'More than 1,700 repos mention MITNC-1.0 in their README.', side: 'The number at the top of this page is recounted every time you open it.', src: 'https://github.com/search?q=MITNC-1.0+in%3Areadme&type=repositories', srcName: 'GitHub search' }
+      { d: '12-20', fact: 'More than {n} repos mention MITNC-1.0 in their README.', side: 'The number at the top of this page is recounted every time you open it.', src: 'https://github.com/search?q=MITNC-1.0+in%3Areadme&type=repositories', srcName: 'GitHub search' }
     ]
   }
 };
