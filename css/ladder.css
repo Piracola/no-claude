@@ -1,0 +1,152 @@
+/* ---------- 谁造了这架梯子：C1 ---------- */
+.ladder-jump { margin-top: 32px; font-family: var(--mono); font-size: 13px; }
+.ladder-jump a, #ladder .ladder-jumps a, .ladder-exits a {
+  display: inline-flex; align-items: center; min-height: 44px;
+}
+#ladder .ladder-jumps { margin-top: 16px; font-family: var(--mono); font-size: 13px; }
+
+.ladder-intro { margin-top: 20px; max-width: 62em; }
+.ladder-legend { display: flex; flex-wrap: wrap; gap: 8px; }
+.ladder-tag {
+  display: inline-block; padding: 2px 7px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+  background: var(--ink); color: var(--paper);
+}
+.ladder-tag.commentary { background: var(--paper); color: var(--ink); border: 1px solid var(--ink); }
+.ladder-tag.parody { background: var(--red-text); color: var(--paper); }
+.ladder-note { margin-top: 10px; font-size: 14px; color: var(--dim); }
+.ladder-note .ladder-tag { margin-right: 8px; }
+
+.ladder { margin-top: 28px; }
+.ladder-fallback { font-family: var(--mono); font-size: 14px; color: var(--dim); }
+
+.ladder-grid { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); column-gap: 40px; align-items: start; }
+.ladder-side { position: sticky; top: 96px; }
+.ladder-status {
+  font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.ladder-hint { margin-top: 10px; font-size: 13px; color: var(--dim); }
+.ladder-build { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.ladder-btn {
+  min-width: 44px; min-height: 44px; padding: 8px 14px;
+  border: 2px solid var(--ink); background: transparent; font-weight: 700;
+}
+.ladder-btn:hover { background: var(--ink); color: var(--paper); }
+.ladder-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; background: transparent; color: inherit; }
+.ladder[data-state="static"] .ladder-build { display: none; }
+
+/* 梯子：两根立柱加横档，第一阶在最下面 */
+.ladder-draw { margin-top: 12px; }
+.ladder-top { position: relative; height: 30px; }
+.ladder-top::before {
+  content: ""; position: absolute; left: -6px; top: 4px; z-index: 1;
+  width: 14px; height: 26px; background: var(--ink);
+}
+.ladder-bar {
+  height: 16px; border: 2px solid var(--ink);
+  background: repeating-linear-gradient(-45deg, var(--red) 0 22px, #FFFFFF 22px 28px);
+  transform-origin: 0 50%;
+  transition: transform .3s var(--ease);
+}
+.ladder-top .ladder-bar { position: absolute; left: 0; right: 0; top: 8px; }
+.ladder[data-badge="internal"] .ladder-bar { transform: rotate(-64deg); }
+.ladder-rail {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column-reverse;
+  border-left: 3px solid var(--ink); border-right: 3px solid var(--ink);
+}
+.ladder-step { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; }
+.ladder-step i { flex: 1; height: 10px; border: 2px dashed var(--ink); }
+.ladder-step.is-built i { border-style: solid; background: var(--ink); }
+.ladder-step b { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+.ladder-step span { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+
+/* 每一阶 */
+.ladder-rungs { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+.ladder-node { border-bottom: 1px solid var(--ink); }
+.ladder-h { margin: 0; font: inherit; }
+.ladder-head {
+  display: grid; grid-template-columns: 56px 72px minmax(0, 1fr); column-gap: 12px; row-gap: 4px;
+  align-items: baseline; width: 100%; padding: 16px 8px;
+  border: 0; background: transparent; text-align: left;
+}
+.ladder-head:hover { background: #FFFFFF; }
+.ladder-rung { grid-column: 1; grid-row: 1 / span 2; align-self: center; height: 10px; border: 2px dashed var(--ink); }
+.ladder-node.is-built .ladder-rung { border-style: solid; background: var(--ink); }
+.ladder-year { grid-column: 2; grid-row: 1; font-family: var(--mono); font-size: 13px; font-weight: 700; }
+.ladder-name { grid-column: 3; grid-row: 1; font-family: var(--display); font-weight: 900; font-size: clamp(1.1rem, 1.8vw, 1.4rem); line-height: 1.15; }
+.ladder-sum { grid-column: 2 / -1; grid-row: 2; font-size: 14px; color: var(--dim); }
+.ladder-panel { padding: 2px 8px 20px 76px; }
+.ladder-panel[hidden] { display: none; }
+.ladder-facts { margin-top: 12px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; }
+.ladder-facts dt {
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--red-text);
+}
+.ladder-facts dd { font-size: 15px; }
+.ladder-src { margin-top: 14px; font-size: 13px; }
+.ladder-src-k {
+  margin-right: 8px;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim);
+}
+.ladder-src a { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+
+/* 顶端的栏杆和回答 */
+.ladder-gate { margin-top: 24px; border: 2px solid var(--ink); background: #FFFFFF; padding: 18px 16px; }
+.ladder-gate[hidden] { display: none; }
+.ladder-gate-line { margin-top: 10px; font-family: var(--serif); font-size: clamp(1.3rem, 2.4vw, 1.9rem); line-height: 1.3; }
+.ladder-gate .ladder-bar { margin: 14px 0; }
+.ladder-gate-reply {
+  font-family: var(--display); font-weight: 900;
+  font-size: clamp(1.5rem, 3vw, 2.4rem); line-height: 1.1; color: var(--red);
+}
+.ladder-badges { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; }
+.ladder-badge {
+  flex: 1 1 140px; min-width: 44px; min-height: 60px; padding: 10px 14px;
+  border: 2px solid var(--ink); background: var(--paper); text-align: left;
+  font-family: var(--display); font-weight: 900; font-size: 17px;
+}
+.ladder-badge:hover { background: #FFFFFF; }
+.ladder-badge[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.ladder-gate-status {
+  display: inline-block; margin-top: 14px; padding: 4px 10px;
+  border: 2px solid var(--ink); background: var(--paper);
+  font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.ladder[data-badge="public"] .ladder-gate-status { border-color: var(--red); color: var(--red-text); }
+.ladder-gate .note { margin-top: 12px; }
+
+.ladder-exits { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-family: var(--mono); font-size: 13px; }
+
+@keyframes ladder-rung { from { transform: scaleX(0); } to { transform: none; } }
+.ladder-step.is-built i, .ladder-node.is-built .ladder-rung { animation: ladder-rung .3s var(--ease) both; }
+
+@media (max-width: 860px) {
+  /* 窄屏：纵向折叠列表，不画梯子 */
+  .ladder-grid { grid-template-columns: 1fr; }
+  .ladder-side { position: static; }
+  .ladder-draw { display: none; }
+  .ladder-panel { padding-left: 8px; }
+}
+
+@media (max-width: 480px) {
+  .ladder-head { grid-template-columns: 40px minmax(0, 1fr); }
+  .ladder-rung { grid-row: 1 / span 3; }
+  .ladder-year { grid-column: 2; grid-row: 1; }
+  .ladder-name { grid-column: 2; grid-row: 2; }
+  .ladder-sum { grid-column: 2; grid-row: 3; }
+  .ladder-facts { grid-template-columns: 1fr; gap: 2px; }
+  .ladder-facts dd { margin-bottom: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ladder-bar { transition: none; }
+  .ladder-step.is-built i, .ladder-node.is-built .ladder-rung { animation: none; }
+}
+
+@media print {
+  .ladder-build, .ladder-hint, .ladder-jumps, .ladder-jump { display: none !important; }
+  .ladder-draw { display: none !important; }
+  .ladder-side { position: static; }
+  .ladder-panel[hidden], .ladder-gate[hidden] { display: block !important; }
+  .ladder-node, .ladder-gate { break-inside: avoid; }
+}

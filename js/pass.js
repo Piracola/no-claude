@@ -53,6 +53,10 @@
   }
 
   var started = false;
+  /* 给其他模块（梯子）读身份、订阅变化、切换身份用；原有行为不变 */
+  var S = null;
+  var chooser = null;
+  var listeners = [];
 
   function init(ctx) {
     ctx = ctx || {};
@@ -61,7 +65,7 @@
     var P = (ctx.T && ctx.T.pass) || {};
     if (!pass || root.MITNC_BLOCKED || started || typeof P.question !== 'string') return;
     started = true;
-    var S = createState();
+    S = createState();
     var saved = null;
     try { saved = root.sessionStorage.getItem(KEY); } catch (e) { /* 禁用存储时用默认身份 */ }
     if (saved) setBadge(S, parseBadge(saved));
@@ -107,6 +111,9 @@
       if (toggle) toggle.setAttribute('aria-pressed', String(S.safety));
       if (barInternal) barInternal.setAttribute('aria-pressed', String(S.badge === 'internal'));
       applyVeil();
+      listeners.forEach(function (fn) {
+        try { fn(S.badge); } catch (e) { /* 订阅者出错不影响演示台 */ }
+      });
     }
 
     function remember() {
@@ -114,10 +121,12 @@
     }
 
     function choose(badge) {
-      if (!setBadge(S, badge)) return;
+      if (!setBadge(S, badge)) return false;
       remember();
       render();
+      return true;
     }
+    chooser = choose;
 
     function setSafetyMode(on) {
       if (!setSafety(S, on)) return;
@@ -170,8 +179,26 @@
     render();
   }
 
+  /* ---- 追加的公开方法：只在初始化之后有状态 ---- */
+  function isReady() { return !!S; }
+  function getBadge() { return S ? S.badge : 'public'; }
+  function onBadge(fn) {
+    if (typeof fn !== 'function') return function () {};
+    listeners.push(fn);
+    if (S) fn(S.badge);
+    return function () {
+      var i = listeners.indexOf(fn);
+      if (i >= 0) listeners.splice(i, 1);
+    };
+  }
+  function chooseBadge(badge) { return chooser ? chooser(badge) : false; }
+
   var api = {
     BADGES: BADGES,
+    isReady: isReady,
+    getBadge: getBadge,
+    onBadge: onBadge,
+    chooseBadge: chooseBadge,
     parseBadge: parseBadge,
     createState: createState,
     setBadge: setBadge,

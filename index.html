@@ -9,6 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23F4F4F0'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23E61919' stroke-width='6'/%3E%3Cpath d='M14 50 50 14' stroke='%23E61919' stroke-width='6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/review.css">
+<link rel="stylesheet" href="css/ladder.css">
 <script>
   if (/ClaudeBot|Claude-User|Claude-Web|Claude-SearchBot|anthropic-ai/i.test(navigator.userAgent)) window.MITNC_BLOCKED = true;
 </script>
@@ -160,6 +161,30 @@
     <div class="chips" id="benchChips"></div>
     <div class="bench-out" id="benchOut" aria-live="polite"></div>
   </div>
+  <p class="ladder-jump"><a href="#ladder" data-i18n="ladder.jump">谁造了这架梯子？ ↓</a></p>
+</section>
+
+<section class="section" id="ladder" aria-labelledby="ladderTitle">
+  <header class="section-head">
+    <span class="section-no" data-i18n="ladder.no">01+</span>
+    <h2 id="ladderTitle" data-i18n="ladder.title">谁造了这架梯子？</h2>
+    <p data-i18n="ladder.sub">公开的研究材料，一阶一阶搭上去；栏杆只对一部分人抬起。</p>
+  </header>
+  <p class="ladder-jumps"><a href="#list" data-i18n="ladder.skip">跳过梯子，直接看名单 ↓</a></p>
+  <div class="ladder-intro">
+    <p class="ladder-legend">
+      <span class="ladder-tag fact" data-i18n="ladder.legend.fact">史实 · FACT</span>
+      <span class="ladder-tag commentary" data-i18n="ladder.legend.commentary">本站观点 · COMMENTARY</span>
+      <span class="ladder-tag parody" data-i18n="ladder.legend.parody">互动戏仿 · PARODY</span>
+    </p>
+    <p class="ladder-note" data-i18n="ladder.legendNote">每一阶的年份、贡献者、成果、开放方式和来源是史实；「本站观点」是我们的判断；栏杆上下的两句台词是虚构对白。</p>
+    <p class="ladder-note" data-i18n="ladder.order">排序依据是各阶一手来源里的首次公开年份，同年不比较先后。上一阶不是下一阶的直接技术依赖。</p>
+    <p class="ladder-note" data-i18n="ladder.noStack">本站没有 Claude 实际技术栈的一手证据，所以这里不写 Claude 用了什么。</p>
+  </div>
+  <div class="ladder" id="ladderRoot">
+    <p class="ladder-fallback" data-i18n="ladder.fallback">梯子的脚本没有加载出来。你可以直接看名单，或者回到审批台。</p>
+  </div>
+  <p class="ladder-exits"><a href="#review" data-i18n="ladder.exits.review">回到审批台</a><a href="#list" data-i18n="ladder.exits.list">查看真实名单</a></p>
 </section>
 
 <section class="section" id="list">
@@ -290,5 +315,6 @@ Disallow: /</code></pre>
 <script src="js/review.js" defer></script>
 <script src="js/pass.js" defer></script>
 <script src="js/app.js" defer></script>
+<script src="js/ladder.js" defer></script>
 </body>
 </html>

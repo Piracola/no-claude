@@ -119,6 +119,167 @@ window.MITNC_I18N = {
       safetyOn: '全站安全模式已开启。',
       safetyOff: '全站安全模式已关闭。'
     },
+    ladder: {
+      no: '01+',
+      title: '谁造了这架梯子？',
+      sub: '公开的研究材料，一阶一阶搭上去；栏杆只对一部分人抬起。',
+      jump: '谁造了这架梯子？ ↓',
+      skip: '跳过梯子，直接看名单 ↓',
+      fallback: '梯子的脚本没有加载出来。你可以直接看名单，或者回到审批台。',
+      legend: { fact: '史实 · FACT', commentary: '本站观点 · COMMENTARY', parody: '互动戏仿 · PARODY' },
+      legendNote: '每一阶的年份、贡献者、成果、开放方式和来源是史实；「本站观点」是我们的判断；栏杆上下的两句台词是虚构对白。',
+      order: '排序依据是各阶一手来源里的首次公开年份，同年不比较先后。上一阶不是下一阶的直接技术依赖。',
+      noStack: '本站没有 Claude 实际技术栈的一手证据，所以这里不写 Claude 用了什么。',
+      fields: { who: '贡献者', when: '首次公开', what: '成果', open: '开放方式', paper: '论文', code: '源码', weights: '模型权重', src: '一手来源' },
+      build: { status: '已搭 {n} / {total} 阶', next: '再搭一阶', all: '一次搭完', hint: '点任意一阶，或往下滚过一阶，就多搭一阶。', static: '已直接显示完整阶梯。' },
+      live: { built: '已搭到第 {n} 阶：{name}。', done: '梯子搭完了，顶端出现栏杆。', opened: '已展开第 {n} 阶：{name}。', closed: '已收起第 {n} 阶：{name}。' },
+      gate: {
+        tag: '互动戏仿 · PARODY',
+        line: '这梯子太危险了，不能共享。',
+        reply: '这梯子是我们造的。',
+        badgesLabel: '选择身份',
+        badge: { public: '外部用户', internal: '内部研究员' },
+        status: { public: '状态：止步', internal: '状态：通行' },
+        note: '栏杆和工牌是本站的戏仿道具，现实中没有这张卡。梯子上的每一阶都有来源，栏杆没有。'
+      },
+      exits: { review: '回到审批台', list: '查看真实名单' },
+      nodes: [
+        {
+          id: 'linux', at: '1991', year: '1991',
+          name: 'Linux 内核',
+          sum: '一个类 Minix 的 i386 内核，0.01 版就附带完整源码。',
+          who: 'Linus Torvalds',
+          when: '1991 年，0.01 版',
+          what: '0.01 版发行说明写明：这是一个免费的、类 Minix 的 i386 内核，附带完整源码，需要自己用 gcc 编译。',
+          open: '0.01 版当时的条件是：必须能拿到完整源码、保留版权声明、不得收费分发。今天的内核整体以 GPL-2.0 发布。',
+          paper: '这一阶没有配套论文。',
+          code: '源码随 0.01 版一起发布。',
+          weights: '不适用：这一阶是操作系统内核，没有模型权重。',
+          src: [
+            { label: '0.01 版发行说明（kernel.org 存档）', url: 'https://cdn.kernel.org/pub/linux/kernel/Historic/old-versions/RELNOTES-0.01' },
+            { label: '内核许可规则（kernel.org）', url: 'https://www.kernel.org/doc/html/latest/process/license-rules.html' }
+          ]
+        },
+        {
+          id: 'python', at: '1991', year: '1991',
+          name: 'Python',
+          sum: '一门解释型语言，解释器和标准库免费分发。',
+          who: 'Guido van Rossum（荷兰 CWI）',
+          when: '1991 年起（官方许可页的年份表：0.9.0 到 1.2 属于 CWI，1991–1995）',
+          what: '官方许可页写明：Python 由 Guido van Rossum 在 1990 年代初于 CWI 创建，是 ABC 语言的继任者。',
+          open: '官方说明：解释器和标准库以源码或二进制形式免费提供，可以自由分发；各版本的许可见官方许可页的对照表。',
+          paper: '这一阶没有配套论文。',
+          code: '源码随各版本发布。',
+          weights: '不适用：这一阶是编程语言，没有模型权重。',
+          src: [
+            { label: 'Python 官方文档：History and License', url: 'https://docs.python.org/3/license.html' },
+            { label: 'python.org：What is Python?', url: 'https://www.python.org/doc/essays/blurb/' }
+          ]
+        },
+        {
+          id: 'numpy', at: '2006-10', year: '2006',
+          name: 'NumPy',
+          sum: '把 Numeric 和 Numarray 两个数组包合并成一个。',
+          who: 'Travis E. Oliphant',
+          when: '2006 年 10 月 26 日（1.0 版发布公告）',
+          what: '发布公告写明：NumPy 1.0 是十八个多月工作的结果，用来统一 Numeric 和 Numarray 两个社区；它提供 N 维数组对象和一批快速数学函数。',
+          open: 'BSD 风格许可（numpy.org 许可页）。',
+          paper: '这一阶的来源是发布公告和许可页，不是论文。',
+          code: '源码随发布包提供。',
+          weights: '不适用：这一阶是数值计算库，没有模型权重。',
+          src: [
+            { label: '[ANN] NumPy 1.0 release（邮件列表存档）', url: 'https://mail.python.org/pipermail/numpy-discussion/2006-October/011810.html' },
+            { label: 'NumPy 许可页', url: 'https://numpy.org/doc/stable/license.html' }
+          ]
+        },
+        {
+          id: 'pytorch', at: '2017-01', year: '2017',
+          name: 'PyTorch',
+          sum: '带自动求导的 Python 张量库，0.1 版公开。',
+          who: 'Adam Paszke 等',
+          when: '2017 年 1 月（0.1 版）。官方 v0.1.6 发布说明写：上一个版本 v0.1.5 是 2016 年 11 月 14 日，v0.1.6 在 2017 年 1 月 21 日冻结，并提到「1 月 18 日公开」。',
+          what: '论文摘要：把「好用」和「快」同时做到的深度学习库，命令式、Python 风格，支持 GPU。',
+          open: '仓库 LICENSE 是 BSD 风格许可：保留版权声明即可再分发。',
+          paper: 'PyTorch: An Imperative Style, High-Performance Deep Learning Library（arXiv 1912.01703，2019 年 12 月 3 日提交）',
+          code: '源码在 GitHub 的 pytorch/pytorch。',
+          weights: '框架本身不发布模型权重；0.1.6 发布说明提到带一个初始 Model Zoo，部分视觉模型可以下载预训练权重。',
+          src: [
+            { label: 'v0.1.6 发布说明（GitHub）', url: 'https://github.com/pytorch/pytorch/releases/tag/v0.1.6' },
+            { label: '仓库 LICENSE', url: 'https://raw.githubusercontent.com/pytorch/pytorch/main/LICENSE' },
+            { label: 'arXiv 1912.01703', url: 'https://arxiv.org/abs/1912.01703' }
+          ]
+        },
+        {
+          id: 'transformer', at: '2017-06', year: '2017',
+          name: 'Transformer 论文',
+          sum: '只用注意力机制的序列模型架构。',
+          who: 'Ashish Vaswani 等 8 位作者',
+          when: '2017 年 6 月 12 日（arXiv 首次提交）',
+          what: '摘要：提出完全基于注意力、不用循环和卷积的 Transformer 架构；在 WMT 2014 英德翻译上得到 28.4 BLEU。',
+          open: '论文在 arXiv 公开；Google 的 tensor2tensor 仓库（Apache-2.0）提供实现。',
+          paper: 'Attention Is All You Need（arXiv 1706.03762）',
+          code: 'tensor2tensor（Apache-2.0，仓库建于 2017 年 6 月）',
+          weights: '这一阶的来源只有论文和实现仓库，没有随论文发布的权重。',
+          src: [
+            { label: 'arXiv 1706.03762', url: 'https://arxiv.org/abs/1706.03762' },
+            { label: 'tensor2tensor 仓库', url: 'https://github.com/tensorflow/tensor2tensor' }
+          ]
+        },
+        {
+          id: 'hf', at: '2018-10', year: '2018',
+          name: 'Hugging Face 生态',
+          sum: '把预训练 Transformer 模型收进一个统一接口，外加模型仓库。',
+          who: 'Thomas Wolf 等（Hugging Face 团队）',
+          when: '2018 年 10 月（transformers 仓库建于 2018-10-29；论文 2019 年 10 月 9 日提交）',
+          what: '论文摘要：Transformers 是一个开源库，目标是把这些进展开放给更广的机器学习社区；背后是一批由社区制作、向社区开放的预训练模型。',
+          open: '代码是 Apache-2.0；模型权重在模型仓库里，按各自的许可发布。',
+          paper: "HuggingFace's Transformers: State-of-the-art Natural Language Processing（arXiv 1910.03771）",
+          code: 'huggingface/transformers',
+          weights: '权重在 Hugging Face 模型仓库，许可逐个模型不同。',
+          src: [
+            { label: 'transformers 仓库', url: 'https://github.com/huggingface/transformers' },
+            { label: '仓库元数据（建仓时间、许可）', url: 'https://api.github.com/repos/huggingface/transformers' },
+            { label: 'arXiv 1910.03771', url: 'https://arxiv.org/abs/1910.03771' }
+          ]
+        },
+        {
+          id: 'flashattention', at: '2022-05', year: '2022',
+          name: 'FlashAttention',
+          sum: '按 GPU 显存层次安排读写的精确注意力算法。',
+          who: 'Tri Dao、Daniel Y. Fu、Stefano Ermon、Atri Rudra、Christopher Ré',
+          when: '2022 年 5 月 27 日（arXiv 首次提交）；仓库建于 2022-05-19。',
+          what: '摘要：把注意力算法做成 IO-aware，分块减少 GPU 高带宽显存与片上 SRAM 之间的读写；BERT-large 上比 MLPerf 1.1 训练记录快 15%，GPT-2（序列长度 1K）快 3 倍。',
+          open: '论文在 arXiv 公开；仓库许可 BSD-3-Clause。',
+          paper: 'FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness（arXiv 2205.14135）',
+          code: 'Dao-AILab/flash-attention',
+          weights: '这一阶是算法实现，不发布模型权重。',
+          src: [
+            { label: 'arXiv 2205.14135', url: 'https://arxiv.org/abs/2205.14135' },
+            { label: 'flash-attention 仓库', url: 'https://github.com/Dao-AILab/flash-attention' },
+            { label: '仓库元数据（建仓时间、许可）', url: 'https://api.github.com/repos/Dao-AILab/flash-attention' }
+          ]
+        },
+        {
+          id: 'openweights', at: '2022-07', year: '2022',
+          name: '开放权重（BLOOM）',
+          sum: '1760 亿参数的模型，权重公开，许可限制用途。',
+          who: 'BigScience Workshop（跨国合作组）',
+          when: '2022 年（模型卡写明版本 1.3 日期为 2022-07-06，预计发布日 2022-07-11）',
+          what: '模型卡：176,247,271,424 个参数，能输出 46 种语言和 13 种编程语言的文本，序列长度 2048。',
+          open: '权重在 Hugging Face 模型仓库公开；许可是 BigScience RAIL v1.0，限制部分用途。',
+          paper: 'BLOOM: A 176B-Parameter Open-Access Multilingual Language Model（arXiv 2211.05100，2022 年 11 月 9 日提交）',
+          code: '用 transformers 库加载。',
+          weights: '权重公开，许可为 RAIL v1.0。',
+          note: '权重公开不等于开源：RAIL 限制用途，不符合 OSI 的开源定义。',
+          src: [
+            { label: 'BLOOM 模型卡', url: 'https://huggingface.co/bigscience/bloom' },
+            { label: '模型元数据（许可、参数量）', url: 'https://huggingface.co/api/models/bigscience/bloom' },
+            { label: 'arXiv 2211.05100', url: 'https://arxiv.org/abs/2211.05100' },
+            { label: 'OSI 开源定义', url: 'https://opensource.org/osd' }
+          ]
+        }
+      ]
+    },
     stats: { aria: '快照统计', fetched: '快照明细', fetchedUnit: '本页显示 {n}', stars: '星标合计', langs: '语言', langsUnit: '种', hits: '发现排除关键词', hitsUnit: '/ {n} 抽查', hitsMissing: '–' },
     why: {
       no: '01', title: '起因', sub: '12 月 17 日到 20 日，发生了什么。',
@@ -379,6 +540,167 @@ window.MITNC_I18N = {
       veil: 'For safety, this content is hidden',
       safetyOn: 'Site-wide safety mode is on.',
       safetyOff: 'Site-wide safety mode is off.'
+    },
+    ladder: {
+      no: '01+',
+      title: 'Who built the ladder?',
+      sub: 'Public research materials, one rung at a time. The barrier only lifts for some.',
+      jump: 'Who built the ladder? ↓',
+      skip: 'Skip the ladder, go to the list ↓',
+      fallback: 'The ladder script did not load. You can go straight to the list, or back to the review desk.',
+      legend: { fact: 'FACT', commentary: 'COMMENTARY', parody: 'PARODY' },
+      legendNote: 'Each rung’s year, contributors, result, licensing and sources are facts. “COMMENTARY” is our judgment. The two lines at the barrier are invented dialogue.',
+      order: 'Rungs are ordered by the first public year in their primary sources. Rungs from the same year are not ranked. A rung is not a direct technical dependency of the next one.',
+      noStack: 'We have no primary evidence about Claude’s actual stack, so this page does not say what Claude is built on.',
+      fields: { who: 'Contributors', when: 'First public', what: 'Result', open: 'How it is open', paper: 'Paper', code: 'Code', weights: 'Model weights', src: 'Primary sources' },
+      build: { status: '{n} / {total} rungs built', next: 'Add one rung', all: 'Build them all', hint: 'Click any rung, or scroll past one, to add a rung.', static: 'Showing the full ladder.' },
+      live: { built: 'Rung {n} built: {name}.', done: 'The ladder is complete. A barrier appears at the top.', opened: 'Rung {n} open: {name}.', closed: 'Rung {n} closed: {name}.' },
+      gate: {
+        tag: 'PARODY',
+        line: 'This ladder is too dangerous to share.',
+        reply: 'We built this ladder.',
+        badgesLabel: 'Choose an identity',
+        badge: { public: 'Public', internal: 'Internal' },
+        status: { public: 'Status: Stopped here', internal: 'Status: Cleared' },
+        note: 'The barrier and the badge are props of this site; no such card exists. Every rung has a source. The barrier does not.'
+      },
+      exits: { review: 'Back to the review desk', list: 'See the real list' },
+      nodes: [
+        {
+          id: 'linux', at: '1991', year: '1991',
+          name: 'Linux kernel',
+          sum: 'A Minix-like kernel for i386 machines; version 0.01 shipped with full source.',
+          who: 'Linus Torvalds',
+          when: '1991, version 0.01',
+          what: 'The 0.01 release notes describe a free Minix-like kernel for i386 with full source included, to be compiled with gcc.',
+          open: 'The 0.01 terms: full source must be available, copyright notices must stay intact, and no distribution for a fee. Today the kernel as a whole is released under GPL-2.0.',
+          paper: 'No paper comes with this rung.',
+          code: 'Source shipped with version 0.01.',
+          weights: 'Not applicable: this rung is an OS kernel, not a model.',
+          src: [
+            { label: 'Release notes for 0.01 (kernel.org archive)', url: 'https://cdn.kernel.org/pub/linux/kernel/Historic/old-versions/RELNOTES-0.01' },
+            { label: 'Kernel licensing rules (kernel.org)', url: 'https://www.kernel.org/doc/html/latest/process/license-rules.html' }
+          ]
+        },
+        {
+          id: 'python', at: '1991', year: '1991',
+          name: 'Python',
+          sum: 'An interpreted language whose interpreter and standard library are free to distribute.',
+          who: 'Guido van Rossum (CWI, the Netherlands)',
+          when: 'From 1991 (the official license page lists 0.9.0 to 1.2 under CWI, 1991–1995)',
+          what: 'The official license page says Python was created in the early 1990s by Guido van Rossum at CWI as a successor to a language called ABC.',
+          open: 'The official summary says the interpreter and standard library are available in source or binary form without charge and can be freely distributed; per-release licenses are in the table on the license page.',
+          paper: 'No paper comes with this rung.',
+          code: 'Source shipped with each release.',
+          weights: 'Not applicable: this rung is a programming language, not a model.',
+          src: [
+            { label: 'Python docs: History and License', url: 'https://docs.python.org/3/license.html' },
+            { label: 'python.org: What is Python?', url: 'https://www.python.org/doc/essays/blurb/' }
+          ]
+        },
+        {
+          id: 'numpy', at: '2006-10', year: '2006',
+          name: 'NumPy',
+          sum: 'One array package merging Numeric and Numarray.',
+          who: 'Travis E. Oliphant',
+          when: 'October 26, 2006 (the 1.0 release announcement)',
+          what: 'The announcement says NumPy 1.0 is the culmination of over 18 months of work to unify the Numeric and Numarray communities, and provides an N-dimensional array object plus fast math functions.',
+          open: 'BSD-style license (the numpy.org license page).',
+          paper: 'This rung rests on a release announcement and a license page, not a paper.',
+          code: 'Source shipped with the release.',
+          weights: 'Not applicable: this rung is a numerical library, not a model.',
+          src: [
+            { label: '[ANN] NumPy 1.0 release (mailing list archive)', url: 'https://mail.python.org/pipermail/numpy-discussion/2006-October/011810.html' },
+            { label: 'NumPy license page', url: 'https://numpy.org/doc/stable/license.html' }
+          ]
+        },
+        {
+          id: 'pytorch', at: '2017-01', year: '2017',
+          name: 'PyTorch',
+          sum: 'A Python tensor library with autograd; version 0.1 went public.',
+          who: 'Adam Paszke and others',
+          when: 'January 2017 (version 0.1). The official v0.1.6 release notes say the previous release, v0.1.5, was on November 14, 2016, that v0.1.6 was frozen on January 21, 2017, and mention a public release on January 18.',
+          what: 'From the paper abstract: a deep learning library that is usable and fast at the same time, imperative and Pythonic, with GPU support.',
+          open: 'The repository LICENSE is a BSD-style license: keep the copyright notice and you may redistribute.',
+          paper: 'PyTorch: An Imperative Style, High-Performance Deep Learning Library (arXiv 1912.01703, submitted December 3, 2019)',
+          code: 'Source in the pytorch/pytorch repository on GitHub.',
+          weights: 'The framework itself ships no model weights; the v0.1.6 notes mention an initial Model Zoo with downloadable pretrained weights for some vision models.',
+          src: [
+            { label: 'v0.1.6 release notes (GitHub)', url: 'https://github.com/pytorch/pytorch/releases/tag/v0.1.6' },
+            { label: 'Repository LICENSE', url: 'https://raw.githubusercontent.com/pytorch/pytorch/main/LICENSE' },
+            { label: 'arXiv 1912.01703', url: 'https://arxiv.org/abs/1912.01703' }
+          ]
+        },
+        {
+          id: 'transformer', at: '2017-06', year: '2017',
+          name: 'The Transformer paper',
+          sum: 'A sequence model architecture built on attention alone.',
+          who: 'Ashish Vaswani and 7 other authors',
+          when: 'June 12, 2017 (first arXiv submission)',
+          what: 'From the abstract: a Transformer architecture based solely on attention, without recurrence or convolutions; 28.4 BLEU on WMT 2014 English-to-German.',
+          open: 'The paper is public on arXiv; Google’s tensor2tensor repository (Apache-2.0) provides an implementation.',
+          paper: 'Attention Is All You Need (arXiv 1706.03762)',
+          code: 'tensor2tensor (Apache-2.0, repository created June 2017)',
+          weights: 'This rung has a paper and an implementation repository, and no weights released with the paper.',
+          src: [
+            { label: 'arXiv 1706.03762', url: 'https://arxiv.org/abs/1706.03762' },
+            { label: 'tensor2tensor repository', url: 'https://github.com/tensorflow/tensor2tensor' }
+          ]
+        },
+        {
+          id: 'hf', at: '2018-10', year: '2018',
+          name: 'The Hugging Face ecosystem',
+          sum: 'Pretrained Transformer models behind one API, plus a model repository.',
+          who: 'Thomas Wolf and others (the Hugging Face team)',
+          when: 'October 2018 (the transformers repository was created on 2018-10-29; the paper was submitted on October 9, 2019)',
+          what: 'From the paper abstract: Transformers is an open-source library that aims to open these advances up to the wider machine learning community, backed by a curated collection of pretrained models made by and available for the community.',
+          open: 'The code is Apache-2.0; model weights live in the model repository under their own licenses.',
+          paper: "HuggingFace's Transformers: State-of-the-art Natural Language Processing (arXiv 1910.03771)",
+          code: 'huggingface/transformers',
+          weights: 'Weights are published in the Hugging Face model repository; the license differs from model to model.',
+          src: [
+            { label: 'transformers repository', url: 'https://github.com/huggingface/transformers' },
+            { label: 'Repository metadata (created, license)', url: 'https://api.github.com/repos/huggingface/transformers' },
+            { label: 'arXiv 1910.03771', url: 'https://arxiv.org/abs/1910.03771' }
+          ]
+        },
+        {
+          id: 'flashattention', at: '2022-05', year: '2022',
+          name: 'FlashAttention',
+          sum: 'Exact attention arranged around the GPU memory hierarchy.',
+          who: 'Tri Dao, Daniel Y. Fu, Stefano Ermon, Atri Rudra, Christopher Ré',
+          when: 'May 27, 2022 (first arXiv submission); the repository was created on 2022-05-19.',
+          what: 'From the abstract: an IO-aware exact attention algorithm that uses tiling to cut reads and writes between GPU high-bandwidth memory and on-chip SRAM; 15% end-to-end speedup on BERT-large over the MLPerf 1.1 training record, 3x on GPT-2 at sequence length 1K.',
+          open: 'The paper is public on arXiv; the repository is BSD-3-Clause.',
+          paper: 'FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (arXiv 2205.14135)',
+          code: 'Dao-AILab/flash-attention',
+          weights: 'This rung is an algorithm implementation and ships no model weights.',
+          src: [
+            { label: 'arXiv 2205.14135', url: 'https://arxiv.org/abs/2205.14135' },
+            { label: 'flash-attention repository', url: 'https://github.com/Dao-AILab/flash-attention' },
+            { label: 'Repository metadata (created, license)', url: 'https://api.github.com/repos/Dao-AILab/flash-attention' }
+          ]
+        },
+        {
+          id: 'openweights', at: '2022-07', year: '2022',
+          name: 'Open weights (BLOOM)',
+          sum: 'A 176-billion-parameter model with public weights and a license that restricts use.',
+          who: 'BigScience Workshop (an international collaboration)',
+          when: '2022 (the model card dates version 1.3 to 2022-07-06 and estimates the release for Monday, July 11, 2022)',
+          what: 'From the model card: 176,247,271,424 parameters, output in 46 languages and 13 programming languages, sequence length 2048.',
+          open: 'The weights are public in the Hugging Face model repository; the license is BigScience RAIL v1.0, which restricts some uses.',
+          paper: 'BLOOM: A 176B-Parameter Open-Access Multilingual Language Model (arXiv 2211.05100, submitted November 9, 2022)',
+          code: 'Loaded with the transformers library.',
+          weights: 'Weights are public under RAIL v1.0.',
+          note: 'Public weights are not open source: RAIL restricts use, so it does not meet the OSI Open Source Definition.',
+          src: [
+            { label: 'BLOOM model card', url: 'https://huggingface.co/bigscience/bloom' },
+            { label: 'Model metadata (license, parameters)', url: 'https://huggingface.co/api/models/bigscience/bloom' },
+            { label: 'arXiv 2211.05100', url: 'https://arxiv.org/abs/2211.05100' },
+            { label: 'OSI Open Source Definition', url: 'https://opensource.org/osd' }
+          ]
+        }
+      ]
     },
     stats: { aria: 'Snapshot stats', fetched: 'snapshot entries', fetchedUnit: '{n} shown here', stars: 'stars total', langs: 'languages', langsUnit: '', hits: 'exclusion keyword found', hitsUnit: '/ {n} sampled', hitsMissing: '–' },
     why: {
