@@ -31,6 +31,14 @@
   function idKey(r) { return r && r.id != null ? 'id:' + r.id : ''; }
   function nameKey(r) { return 'name:' + String((r && r.n) || '').toLowerCase(); }
 
+  var ISO_SECONDS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+  /* 快照自带的 fs 优先；发现记录里的 firstSeenAt 同样是首次发现时间 */
+  function seenOf(r) {
+    if (r && typeof r.fs === 'string' && ISO_SECONDS.test(r.fs)) return r.fs;
+    var at = r && r.firstSeenAt;
+    return typeof at === 'string' && ISO_SECONDS.test(at) ? at : undefined;
+  }
+
   /* 快照的仓库算「旧查询」这个口径；发现渠道的仓库按它自己的渠道标签并进来。
      数字 ID 优先，旧条目缺 ID 时按大小写归一的 owner/repo 合并。 */
   function buildRepos(snap, discovery) {
@@ -45,7 +53,7 @@
       if (at === undefined) {
         out.push({
           id: r.id == null ? null : r.id, n: r.n, u: str(r.u), d: str(r.d), s: Number.isInteger(r.s) ? r.s : null,
-          l: str(r.l), p: str(r.p), o: str(r.o), ot: str(r.ot), v: r.v, fs: r.fs, ch: []
+          l: str(r.l), p: str(r.p), o: str(r.o), ot: str(r.ot), v: r.v, fs: seenOf(r), ch: []
         });
         at = out.length - 1;
         if (r.id != null) byId[ik] = at;
@@ -68,12 +76,15 @@
     var countOf = function (id) {
       return repos.filter(function (r) { return r.ch.indexOf(id) >= 0; }).length;
     };
-    rows.push({
-      id: SNAPSHOT_CHANNEL, kind: 'readme-query', query: str(snap && snap.query), queryVersion: null, sort: 'stars',
-      at: str(snap && (snap.generatedAt || snap.totalAt)), count: countOf(SNAPSHOT_CHANNEL),
-      total: snap && Number.isInteger(snap.total) ? snap.total : null,
-      uncovered: [], incomplete: false, fromSnapshot: true
-    });
+    /* 快照没加载出来就不给旧查询这一行：不能把读不到的数据写成 0 */
+    if (snap && Array.isArray(snap.repos)) {
+      rows.push({
+        id: SNAPSHOT_CHANNEL, kind: 'readme-query', query: str(snap.query), queryVersion: null, sort: 'stars',
+        at: str(snap.generatedAt || snap.totalAt), count: countOf(SNAPSHOT_CHANNEL),
+        total: Number.isInteger(snap.total) ? snap.total : null,
+        uncovered: [], incomplete: false, fromSnapshot: true
+      });
+    }
     (discovery && Array.isArray(discovery.channels) ? discovery.channels : []).forEach(function (c) {
       if (!c || typeof c.id !== 'string' || !c.id) return;
       rows.push({
@@ -89,6 +100,7 @@
   /* 一个仓库可能匹配不止一种模板；没有逐文件结论时退回主记录的类型 */
   function typeKeysOf(repo) {
     if (!E) return ['unknown'];
+    if (typeof E.typeKeysOf === 'function') return E.typeKeysOf(repo && repo.ev);
     var ts = typeof E.typesOf === 'function' ? E.typesOf(repo && repo.ev) : [];
     if (ts && ts.length) return ts.slice();
     var one = typeof E.typeOf === 'function' ? E.typeOf(repo && repo.ev) : 'unknown';
@@ -140,7 +152,7 @@
         '<td><code>' + esc(r.query || '—') + '</code>' + (r.queryVersion ? '<span class="nc-dim">' + esc(tpl(C.version, { v: r.queryVersion })) + '</span>' : '') + '</td>' +
         '<td>' + esc(utcLabel(r.at) || '—') + '</td>' +
         '<td>' + fmt(r.count) + '</td>' +
-        '<td>' + (r.total == null ? '—' : fmt(r.total)) + '</td>' +
+        '<td>' + (r.total == null ? esc(C.totalNone || '—') : fmt(r.total)) + '</td>' +
         '<td>' + (r.uncovered.length ? esc(tpl(C.uncoveredN, { n: r.uncovered.length })) : esc(C.uncoveredNone)) +
           (r.incomplete ? '<span class="nc-dim">' + esc(C.incomplete) + '</span>' : '') + '</td>' +
         '</tr>';
@@ -183,6 +195,11 @@
     var N = T.noclude || {};
     var snap = root.MITNC_SNAPSHOT || null;
     var discovery = root.MITNC_DISCOVERY || null;
+    /* 数据没加载出来就明说，绝不显示「本站已发现 0 个项目」 */
+    if (!(snap && Array.isArray(snap.repos)) && !(discovery && Array.isArray(discovery.repos))) {
+      host.innerHTML = '<p class="note nc-note">' + esc(N.noData) + '</p>';
+      return;
+    }
     var register = root.MITNC_VERIFICATION || null;
     var legacy = root.MITNC_LEGACY_CHECK || null;
     var records = E && typeof E.indexRecords === 'function' ? E.indexRecords(register) : { byKey: {}, count: 0 };
@@ -216,7 +233,7 @@
       '<p class="note nc-note">' + esc(N.foundNote) + '</p>' +
       '<h3 class="nc-sub">' + esc(N.channels) + '</h3>' +
       channelTable(rows, T) +
-      (rows.length > 1 ? '' : '<p class="note nc-note">' + esc(N.channel && N.channel.never) + '</p>') +
+      (rows.length === 1 && rows[0].fromSnapshot ? '<p class="note nc-note">' + esc(N.channel && N.channel.never) + '</p>' : '') +
       '<div class="nc-controls"><div class="nc-types" role="group" id="ncTypes" aria-label="' + esc(N.typesLabel) + '"></div>' +
       '<span class="count" id="ncCount"></span></div>' +
       '<p class="note nc-note">' + esc(N.typeNote) + '</p>' +

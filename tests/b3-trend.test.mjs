@@ -104,8 +104,25 @@ test('24 小时净变化：上升、下降、偏差 60 分钟以内、样本不�
   /* 最后有效值自己不是基线 */
   assert.equal(M.netChange(pts([P(0, 5)])).ok, false);
   assert.deepEqual(M.netChange([]), { ok: false, reason: 'empty' });
-  /* 仓库里的真实数据：两个点相隔不到 4 分钟，离 24 小时前差得远 */
-  assert.equal(M.netChange(M.validPoints(HISTORY)).ok, false);
+  /* 仓库里的真实数据：按现有历史序列独立算一遍预期，不写死「样本不足」 */
+  const real = M.validPoints(HISTORY);
+  const got = M.netChange(real);
+  if (!real.length) {
+    assert.deepEqual(got, { ok: false, reason: 'empty' });
+  } else {
+    const last = real[real.length - 1];
+    const target = last.t - 24 * HOUR;
+    const base = real.filter((p) => p !== last && p.query === last.query && p.queryVersion === last.queryVersion && Math.abs(p.t - target) <= 60 * 60e3)
+      .sort((a, b) => Math.abs(a.t - target) - Math.abs(b.t - target))[0];
+    if (base) {
+      assert.equal(got.ok, true);
+      assert.equal(got.value, last.v - base.v);
+      assert.equal(got.base, base);
+    } else {
+      assert.equal(got.ok, false);
+      assert.equal(got.reason, 'insufficient');
+    }
+  }
 });
 
 test('画图：缺点断成两条线，单点只画点，坐标都在 0 到 100 之间', () => {
