@@ -459,6 +459,10 @@
       return { name: (res.gh && res.gh.full_name) || res.name, record: res.license.record, type: res.license.type };
     }
     if (res.record) return { name: res.name, record: res.record, type: res.type };
+    /* 联网没成：按名单里那条记录判定，这样离线时也能给出和依据一致的卡片 */
+    if (res.list && res.list.state === 'hit' && res.list.record) {
+      return { name: res.list.name, record: res.list.record, type: res.list.type };
+    }
     return null;
   }
 
@@ -687,7 +691,8 @@
         : '<button type="button" class="lookup-btn" data-lookup-act="voice">' + esc(str(H.voice)) + '</button>'
     ]);
     if (!ready) {
-      var status = res.license ? res.license.status : '';
+      var data = cardData(res);
+      var status = data && data.record ? data.record.status : '';
       var statusLabel = typeof E.statusText === 'function' ? E.statusText(T, status || 'unchecked') : status;
       out += '<p class="note">' + esc(tpl(str(H.cardWhy), { status: statusLabel })) + '</p>';
     }
@@ -798,7 +803,14 @@
 
   /* 图生成完就清掉「正在生成图片…」：图已经在弹窗里，状态条不留在半截 */
   function quiet(p) {
-    if (p && typeof p.then === 'function') p.then(function () { say(''); }, function () { say(''); });
+    if (!p || typeof p.then !== 'function') return;
+    var working = str((((ui.T || {}).share || {}).status || {}).working);
+    p.then(function (ok) {
+      /* 出图成功才清；失败或排不下时分享模块已经写了原因，不能自己擦掉 */
+      if (ok !== true) return;
+      if (working && ui.state && ui.state.textContent !== working) return;
+      say('');
+    }, function () { /* 失败提示留着 */ });
   }
 
   function setState(name) {
@@ -812,7 +824,11 @@
     return SH && typeof SH.currentSite === 'function' ? SH.currentSite() : '';
   }
 
-  function nameOf(res) { return (res && res.gh && res.gh.full_name) || (res && res.name) || ''; }
+  function nameOf(res) {
+    var d = cardData(res);
+    if (d && d.name) return d.name;
+    return (res && res.gh && res.gh.full_name) || (res && res.name) || '';
+  }
 
   function act(name, trigger) {
     var L = (ui.T && ui.T.lookup) || {};
