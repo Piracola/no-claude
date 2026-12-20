@@ -1,0 +1,151 @@
+/* 「查我的仓库」和「多种参与路径」。配色和字体沿用 style.css 的变量。 */
+
+/* ---------- 查我的仓库 ---------- */
+.lookup-form {
+  display: flex; flex-wrap: wrap; align-items: stretch; margin-top: 32px; border: 2px solid var(--ink);
+}
+.lookup-label {
+  display: flex; align-items: center; padding: 0 14px; border-right: 2px solid var(--ink);
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); white-space: nowrap;
+}
+.lookup-input {
+  flex: 1 1 220px; min-width: 0; min-height: 48px; padding: 10px 14px;
+  border: 0; background: #FFFFFF; color: var(--ink); font-family: var(--mono); font-size: 15px;
+}
+.lookup-input::placeholder { color: var(--dim); }
+.lookup-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; min-width: 44px; padding: 10px 18px;
+  border: 0; border-left: 2px solid var(--ink); background: transparent;
+  font-family: var(--display); font-weight: 900; font-size: 15px; letter-spacing: 0.04em; text-decoration: none;
+}
+.lookup-btn:hover { background: var(--ink); color: var(--paper); }
+.lookup-btn.primary { background: var(--red-text); color: var(--paper); }
+.lookup-btn.primary:hover { background: var(--ink); }
+.lookup-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+.lookup-state { margin-top: 12px; min-height: 1.5em; font-size: 14px; font-weight: 700; }
+.lookup-state:empty { min-height: 0; }
+.lookup-result { margin-top: 8px; }
+.lookup-result:focus { outline: none; }
+.lookup-fallback { padding: 20px; border: 2px solid var(--ink); font-family: var(--mono); font-size: 14px; color: var(--dim); }
+.lookup-title { margin-top: 20px; font-family: var(--display); font-weight: 900; font-size: clamp(1.3rem, 3vw, 2rem); overflow-wrap: anywhere; }
+.lookup-msg { margin-top: 10px; max-width: 62em; }
+.lookup-evidence { margin-top: 12px; padding: 16px 20px; border: 2px solid var(--ink); background: #FFFFFF; }
+.lookup-evidence .ev-title { font-size: clamp(1.1rem, 2.2vw, 1.5rem); }
+.lookup-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.lookup-actions .lookup-btn { border: 2px solid var(--ink); }
+
+/* ---------- 参与：三条路 ---------- */
+.participate { margin-top: 32px; border: 2px solid var(--ink); }
+.participate-fallback { padding: 20px; color: var(--dim); }
+.pt-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 20px; background: var(--ink); color: var(--paper);
+}
+.pt-title { font-family: var(--display); font-weight: 900; font-size: 20px; letter-spacing: 0.04em; }
+.pt-head .bench-tag { color: var(--red-on-ink); }
+.pt-intro { padding: 14px 20px; border-bottom: 2px solid var(--ink); font-size: 14px; color: var(--dim); }
+
+.pt-paths {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  border-bottom: 2px solid var(--ink);
+}
+.pt-path { display: flex; flex-direction: column; min-width: 0; padding: 18px 20px 20px; border-right: 1px solid var(--ink); }
+.pt-path:last-child { border-right: 0; }
+.pt-path-title { font-family: var(--display); font-weight: 900; font-size: 20px; line-height: 1.15; }
+.pt-path-desc { margin-top: 8px; font-size: 15px; }
+.pt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.pt-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; min-width: 44px; padding: 8px 14px;
+  border: 2px solid var(--ink); background: transparent;
+  font-family: var(--display); font-weight: 900; font-size: 14px; letter-spacing: 0.04em; text-decoration: none;
+}
+.pt-btn:hover { background: var(--ink); color: var(--paper); }
+.pt-btn.primary { background: var(--red-text); border-color: var(--red-text); color: var(--paper); }
+.pt-btn.primary:hover { background: var(--ink); border-color: var(--ink); }
+.pt-path .note { margin-top: 12px; }
+.pt-path .note b { margin-right: 6px; }
+.pt-fields { margin: 6px 0 0; padding-left: 1.2em; font-size: 13px; color: var(--dim); }
+
+.pt-extra {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  border-bottom: 2px solid var(--ink);
+}
+.pt-box { min-width: 0; padding: 18px 20px 20px; border-right: 1px solid var(--ink); }
+.pt-box:last-child { border-right: 0; }
+.pt-box-title { font-family: var(--display); font-weight: 900; font-size: 18px; }
+.pt-box-desc { margin-top: 8px; font-size: 15px; }
+.pt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.pt-label { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.pt-select {
+  flex: 1 1 180px; min-width: 0; max-width: 100%; min-height: 44px; padding: 8px 10px;
+  border: 2px solid var(--ink); background: #FFFFFF;
+}
+.pt-box .note { margin-top: 12px; }
+
+.pt-osi { padding: 16px 20px 18px; }
+.pt-osi-text { max-width: 62em; font-size: 14px; }
+.pt-osi-text + .pt-osi-text { margin-top: 6px; }
+.pt-osi-links { margin-top: 10px; font-family: var(--mono); font-size: 13px; }
+.pt-osi .note { margin-top: 10px; }
+.pt-status { padding: 0 20px 14px; min-height: 1.4em; font-size: 13px; color: var(--dim); }
+/* 空的提示条不能 display:none，否则读屏器不播报后来写入的文字 */
+.pt-status:empty { padding: 0; min-height: 0; }
+
+/* ---------- 四步指南：复制命令之前的提醒 ---------- */
+.join-guide { margin-top: 32px; }
+.join-cautions-label {
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--red-text);
+}
+.join-cautions { margin: 8px 0 0; padding-left: 1.2em; max-width: 62em; font-size: 14px; }
+.join-cautions li { margin-top: 4px; }
+.join-guide .steps { margin-top: 20px; }
+.step .step-type { margin-top: 14px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; }
+.step .step-type b { color: var(--ink); }
+.step .step-type + pre { flex: 0 0 auto; }
+.step .step-note { margin-top: 0; font-size: 13px; color: var(--dim); }
+.step-opt {
+  display: inline-block; margin-left: 10px; padding: 0 8px; border: 1px solid var(--ink);
+  font-family: var(--mono); font-size: 11px; font-style: normal; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--dim); vertical-align: middle;
+}
+
+@media (max-width: 860px) {
+/* ---------- 检查结果的分区 ---------- */
+.lookup-badge {
+  display: inline-block; margin-top: 10px; padding: 2px 10px; border: 2px solid var(--ink);
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.lookup-badge-full { background: var(--ink); color: var(--paper); }
+.lookup-badge-partial { border-color: var(--red-text); color: var(--red-text); }
+.lookup-badge-unavailable { background: var(--red-text); border-color: var(--red-text); color: var(--paper); }
+.lookup-sub { margin-top: 20px; font-family: var(--display); font-weight: 900; font-size: 18px; }
+.lookup-pkg { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ink); }
+.lookup-pkg:first-of-type { border-top: 0; }
+.lookup-pkg-file { font-family: var(--mono); font-size: 13px; }
+.lookup-pkg-file code { margin-left: 8px; padding: 0 6px; border: 1px solid var(--ink); }
+.lookup-issues { margin: 6px 0 0; padding-left: 1.2em; font-size: 14px; }
+.lookup-sample { margin: 8px 0 0; padding: 12px; background: var(--ink); color: var(--paper); overflow-x: auto; }
+.lookup-sample code { font-family: var(--mono); font-size: 12.5px; white-space: pre; }
+
+  .pt-path, .pt-box { border-right: 0; border-bottom: 1px solid var(--ink); }
+  .pt-path:last-child, .pt-box:last-child { border-bottom: 0; }
+}
+
+@media (max-width: 600px) {
+  .lookup-label { flex: 1 1 100%; padding: 8px 12px; border-right: 0; border-bottom: 2px solid var(--ink); }
+  .lookup-input { flex: 1 1 100%; border-bottom: 2px solid var(--ink); }
+  .lookup-btn { flex: 1 1 50%; border-left: 0; }
+  .lookup-btn + .lookup-btn { border-left: 2px solid var(--ink); }
+  .lookup-evidence { padding: 14px; }
+  .pt-path, .pt-box { padding: 16px; }
+}
+
+@media print {
+  .lookup-form, .lookup-actions, .pt-actions, .pt-row, .pt-status { display: none !important; }
+  .lookup-sample { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
+  .lookup-evidence { border: 1px solid #000; }
+  .pt-path, .pt-box { break-inside: avoid; }
+}

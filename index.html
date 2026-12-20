@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/notice.css">
 <link rel="stylesheet" href="css/eggs.css">
 <link rel="stylesheet" href="css/trend.css">
+<link rel="stylesheet" href="css/participate.css">
 <script>
   if (/ClaudeBot|Claude-User|Claude-Web|Claude-SearchBot|anthropic-ai/i.test(navigator.userAgent)) window.MITNC_BLOCKED = true;
 </script>
@@ -228,6 +229,26 @@
   <p class="note" id="evidence"><span data-i18n="list.note1">收录条件：GitHub 搜索 API 在 README 里命中“MITNC-1.0”。顶部的数是本次打开时搜索命中的总数；接口一次最多返回 1000 条，所以本页名单只有</span> <b id="noteFetched">–</b> <span data-i18n="list.note2">个，是快照加上本次打开取回的星标前 100 名去重后的结果。README 命中不等于换了许可证。“发现排除关键词”指抽查了仓库根目录的 LICENSE 文件，里面出现 NO CLAUDE 字样；这可能是别的许可证或变体，不等于采用了 MITNC 模板。</span> <span id="noteStats"></span> <span id="noteHistory"></span></p>
   <p class="note" data-i18n="list.filters.countsNote">筛选计数按本页名单统计（快照加本次打开合并进来的条目），不是首屏的抽查分母。已登记的模板只有 MITNC-1.0；ApacheNC、AGPLNC 的模板还没登记，所以这两种类型暂时不会有条目。</p>
   <p class="list-jump"><a href="#trend" data-i18n="trend.jump">看趋势 ↓</a></p>
+  <p class="list-jump"><a href="#lookup" data-i18n="lookup.jump">查我的仓库 ↓</a></p>
+</section>
+
+<section class="section" id="lookup" aria-labelledby="lookupTitle">
+  <header class="section-head">
+    <span class="section-no" data-i18n="lookup.no">02++</span>
+    <h2 id="lookupTitle" data-i18n="lookup.title">查我的仓库</h2>
+    <p data-i18n="lookup.sub">在名单里查一个公开仓库，看本站记下的证据。</p>
+  </header>
+  <form class="lookup-form" id="lookupForm" novalidate>
+    <label class="lookup-label" for="lookupInput" data-i18n="lookup.label">仓库地址</label>
+    <input class="lookup-input" id="lookupInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/repo" data-i18n-ph="lookup.placeholder">
+    <button class="lookup-btn primary" type="submit" data-i18n="lookup.submit">查仓库</button>
+    <button class="lookup-btn" type="button" id="lookupClear" data-i18n="lookup.clear">清空</button>
+  </form>
+  <p class="lookup-state" id="lookupState" role="status" aria-live="polite"></p>
+  <p class="note" data-i18n="lookup.hint">写 owner/repo 或 https://github.com/owner/repo，末尾的斜杠和 .git 可以带上。</p>
+  <p class="note" data-i18n="lookup.privacy">只查公开仓库。地址只在本页用，不上传、不写进地址栏、不保存。</p>
+  <div class="lookup-result" id="lookupResult"><p class="lookup-fallback" data-i18n="lookup.fallback">查仓库的脚本没有加载出来。</p></div>
+  <p class="list-jump"><a href="#list" data-i18n="lookup.back">回到名单 ↑</a></p>
 </section>
 
 <section class="section" id="trend" aria-labelledby="trendTitle">
@@ -274,6 +295,14 @@
     <h2 data-i18n="join.title">加入</h2>
     <p data-i18n="join.sub">给自己的仓库换许可证，四步。</p>
   </header>
+  <div class="participate" id="participate"><p class="participate-fallback" data-i18n="participate.fallback">参与入口的脚本没有加载出来。</p></div>
+  <div class="join-guide" id="joinSteps">
+    <p class="join-cautions-label" data-i18n="participate.maintain.cautionsLabel">复制命令之前</p>
+    <ul class="join-cautions">
+      <li data-i18n="participate.maintain.cautions.0">确认你有权重新授权：上游的 MIT、Apache、BSD、GPL 声明不能撕掉。</li>
+      <li data-i18n="participate.maintain.cautions.1">先备份，再看差异。</li>
+      <li data-i18n="participate.maintain.cautions.2">默认只生成候选文件，不会直接盖掉旧 LICENSE。</li>
+    </ul>
   <div class="steps">
     <article class="step">
       <h3><span>1</span><span data-i18n="join.steps.0.title">放 LICENSE</span></h3>
@@ -281,26 +310,33 @@
       <pre><code id="cmd1">tmp=$(mktemp) && \
   curl -fsSL https://raw.githubusercontent.com/the-shop/mitnc/main/LICENSE -o "$tmp" && \
   python3 -c 'import pathlib, sys; p = pathlib.Path(sys.argv[1]); p.write_text(p.read_text().replace("Copyright (c) 2026 The Shop", f"Copyright (c) 2026 {sys.argv[2]}", 1))' "$tmp" "YOUR NAME" && \
-  chmod 644 "$tmp" && mv "$tmp" LICENSE</code></pre>
+  chmod 644 "$tmp" && mv "$tmp" LICENSE.mitnc-candidate
+diff -u LICENSE LICENSE.mitnc-candidate || true</code></pre>
+      <p class="step-note" data-i18n="participate.maintain.candidateNote">命令只生成 LICENSE.mitnc-candidate。看过差异，再自己改名覆盖。</p>
       <button class="copy" type="button" data-copy="cmd1" data-i18n="join.steps.0.btn">复制命令</button>
     </article>
     <article class="step">
       <h3><span>2</span><span data-i18n="join.steps.1.title">改包元数据</span></h3>
       <p data-i18n="join.steps.1.desc">别在要求 SPDX 表达式的地方写裸的 MITNC-1.0，合法的自定义标识符是 LicenseRef-MITNC-1.0。</p>
-      <pre><code id="cmd2" data-i18n-html="join.cmd2">package.json   "license": "SEE LICENSE IN LICENSE"
-Cargo.toml     license-file = "LICENSE"        # 删掉 license 键
-pyproject.toml license = "LicenseRef-MITNC-1.0"
-               license-files = ["LICENSE"]</code></pre>
-      <button class="copy" type="button" data-copy="cmd2" data-i18n="join.steps.1.btn">复制内容</button>
+      <p class="step-type"><b data-i18n="participate.maintain.types.npm">package.json</b></p>
+      <pre><code id="cmd2a" data-i18n-html="participate.maintain.code.npm">"license": "SEE LICENSE IN LICENSE"</code></pre>
+      <button class="copy" type="button" data-copy="cmd2a" data-i18n="join.steps.1.btn">复制内容</button>
+      <p class="step-type"><b data-i18n="participate.maintain.types.cargo">Cargo.toml</b></p>
+      <pre><code id="cmd2b" data-i18n-html="participate.maintain.code.cargo">license-file = "LICENSE"   # 删掉 license 键</code></pre>
+      <button class="copy" type="button" data-copy="cmd2b" data-i18n="join.steps.1.btn">复制内容</button>
+      <p class="step-type"><b data-i18n="participate.maintain.types.python">pyproject.toml</b></p>
+      <pre><code id="cmd2c" data-i18n-html="participate.maintain.code.python">license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE"]</code></pre>
+      <button class="copy" type="button" data-copy="cmd2c" data-i18n="join.steps.1.btn">复制内容</button>
     </article>
     <article class="step">
-      <h3><span>3</span><span data-i18n="join.steps.2.title">加徽章</span></h3>
+      <h3><span>3</span><span data-i18n="join.steps.2.title">加徽章</span><em class="step-opt" data-i18n="participate.maintain.optionalTag">可选</em></h3>
       <p data-i18n="join.steps.2.desc">贴进 README。徽章服务是 shields.io。</p>
       <pre><code id="cmd3">[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)</code></pre>
       <button class="copy" type="button" data-copy="cmd3" data-i18n="join.steps.2.btn">复制内容</button>
     </article>
     <article class="step">
-      <h3><span>4</span><span data-i18n="join.steps.3.title">屏蔽爬虫</span></h3>
+      <h3><span>4</span><span data-i18n="join.steps.3.title">屏蔽爬虫</span><em class="step-opt" data-i18n="participate.maintain.optionalTag">可选</em></h3>
       <p data-i18n="join.steps.3.desc">只对自建站点和文档站有效，robots.txt 管不了 GitHub 上的仓库。</p>
       <pre><code id="cmd4">User-agent: ClaudeBot
 Disallow: /
@@ -318,6 +354,7 @@ User-agent: anthropic-ai
 Disallow: /</code></pre>
       <button class="copy" type="button" data-copy="cmd4" data-i18n="join.steps.3.btn">复制内容</button>
     </article>
+  </div>
   </div>
   <p class="note" data-i18n="join.note">只在你持有版权或有权重新授权的代码上换许可证，别撕掉上游的 MIT、Apache、BSD、GPL 声明。这不是法律建议。</p>
 </section>
@@ -360,6 +397,8 @@ Disallow: /</code></pre>
 <script src="js/eggs.js" defer></script>
 <script src="js/evidence.js" defer></script>
 <script src="js/trend.js" defer></script>
+<script src="js/lookup.js" defer></script>
+<script src="js/participate.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/ladder.js" defer></script>
 </body>
