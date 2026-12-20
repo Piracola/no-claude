@@ -539,6 +539,7 @@
     drawNoteStats();
     drawHistoryNote();
     reveal(document);
+    if (window.MITNC_SHARE) window.MITNC_SHARE.init({ T: T, tpl: tpl, reduceMotion: reduceMotion });
     if (window.MITNC_REVIEW) window.MITNC_REVIEW.init({ T: T, tpl: tpl, reduceMotion: reduceMotion });
     if (window.MITNC_PASS) window.MITNC_PASS.init({ T: T, tpl: tpl, reduceMotion: reduceMotion });
 
@@ -725,6 +726,7 @@
     if (typed === 'claude' && typeof egg.showModal === 'function') {
       typed = '';
       if (lightbox.open) lightbox.close();
+      if (window.MITNC_SHARE && window.MITNC_SHARE.closeDialog) window.MITNC_SHARE.closeDialog();
       egg.showModal();
     }
   });

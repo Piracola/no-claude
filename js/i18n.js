@@ -280,6 +280,50 @@ window.MITNC_I18N = {
         }
       ]
     },
+    share: {
+      saveImage: '保存图片',
+      copyText: '复制文案',
+      copyLink: '复制链接',
+      posterTag: '互动戏仿 · PARODY',
+      posterSource: '出处：Anthropic 2026-12-18 公告 · 本站戏仿',
+      posterFoot: '虚构申请 · 不改变任何授权',
+      text: {
+        head: '【互动戏仿 · PARODY】MITNC 反向审批回执',
+        file: '申请 · {file}（{no}）',
+        who: '{applicantLabel}：{applicantName} ／ {reviewerLabel}：{reviewerName}',
+        ask: '问：{ask}',
+        result: '结果：{title}',
+        foot: '（虚构申请，本站戏仿。你点什么都不会改变仓库授权。）',
+        noLink: '（本站没有配置正式地址，链接从略。）'
+      },
+      status: {
+        working: '正在生成图片…',
+        imageSaved: '已发起保存 PNG（1080×1440）。',
+        tooLong: '内容太长，一张图放不下，这里只给文案。',
+        unavailable: '回执文案没有加载出来，暂时不能分享。',
+        imageManual: '浏览器不能直接保存，请长按或右键图片保存。',
+        imageFailed: '图片生成失败。',
+        textCopied: '已复制文案。',
+        linkCopied: '已复制链接。',
+        shared: '已交给系统分享。',
+        cancelled: '已取消分享，页面没有变化。',
+        shareFailed: '系统分享没有成功，可以先保存图片。'
+      },
+      dialog: {
+        image: '回执图片',
+        text: '复制文案',
+        link: '复制链接',
+        close: '关闭',
+        download: '下载 PNG',
+        system: '系统分享',
+        longPress: '没有反应？长按或右键图片即可保存。',
+        manual: '剪贴板不可用。请选中下面的文字手动复制。',
+        pages: '共 {n} 页。',
+        fontFallback: '字体没有加载完，已用系统字体排版。',
+        imageAlt: 'MITNC 互动戏仿回执：{title}'
+      },
+      linkUnavailable: '没有配置正式站点地址，这里只提供复制文案和保存图片。'
+    },
     stats: { aria: '快照统计', fetched: '快照明细', fetchedUnit: '本页显示 {n}', stars: '星标合计', langs: '语言', langsUnit: '种', hits: '发现排除关键词', hitsUnit: '/ {n} 抽查', hitsMissing: '–' },
     why: {
       no: '01', title: '起因', sub: '12 月 17 日到 20 日，发生了什么。',
@@ -701,6 +745,50 @@ window.MITNC_I18N = {
           ]
         }
       ]
+    },
+    share: {
+      saveImage: 'Save image',
+      copyText: 'Copy text',
+      copyLink: 'Copy link',
+      posterTag: 'PARODY · INTERACTIVE',
+      posterSource: 'Source: Anthropic announcement, 2026-12-18 · parody by this site',
+      posterFoot: 'Fictional request · changes no license',
+      text: {
+        head: '[PARODY · INTERACTIVE] MITNC reverse review receipt',
+        file: 'Request · {file} ({no})',
+        who: '{applicantLabel}: {applicantName} / {reviewerLabel}: {reviewerName}',
+        ask: 'Q: {ask}',
+        result: 'Result: {title}',
+        foot: '(Fictional request, a parody by this site. Your click won’t change any license.)',
+        noLink: '(This site has no configured public address, so no link.)'
+      },
+      status: {
+        working: 'Rendering the image…',
+        imageSaved: 'PNG save started (1080×1440).',
+        tooLong: 'The content is too long for one image, so only the text is offered.',
+        unavailable: 'The receipt text did not load, so sharing is unavailable.',
+        imageManual: 'This browser cannot save directly. Long-press or right-click the image to save it.',
+        imageFailed: 'The image could not be rendered.',
+        textCopied: 'Text copied.',
+        linkCopied: 'Link copied.',
+        shared: 'Handed to the system share sheet.',
+        cancelled: 'Share cancelled. Nothing on the page changed.',
+        shareFailed: 'The system share failed. Save the image instead.'
+      },
+      dialog: {
+        image: 'Receipt image',
+        text: 'Copy text',
+        link: 'Copy link',
+        close: 'Close',
+        download: 'Download PNG',
+        system: 'Share…',
+        longPress: 'Nothing happened? Long-press or right-click the image to save it.',
+        manual: 'The clipboard is unavailable. Select the text below and copy it by hand.',
+        pages: '{n} pages.',
+        fontFallback: 'The fonts had not finished loading, so system fonts were used.',
+        imageAlt: 'MITNC parody receipt: {title}'
+      },
+      linkUnavailable: 'No public site address is configured, so only copy text and save image are offered.'
     },
     stats: { aria: 'Snapshot stats', fetched: 'snapshot entries', fetchedUnit: '{n} shown here', stars: 'stars total', langs: 'languages', langsUnit: '', hits: 'exclusion keyword found', hitsUnit: '/ {n} sampled', hitsMissing: '–' },
     why: {

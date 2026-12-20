@@ -64,6 +64,17 @@
     return out;
   }
 
+  /* 浏览器返回时用：地址栏没有回执参数（只是锚点跳转）或参数无效时不动当前结果 */
+  function applyLocation(state, search) {
+    var s = String(search == null ? '' : search);
+    if (!/[?&](case|decision|v)=/.test(s)) return false;
+    var p = parseParams(s);
+    if (p.notice || (p.index === state.index && p.decision === state.decision)) return false;
+    state.index = p.index;
+    state.decision = p.decision;
+    return true;
+  }
+
   /* 条形码：由编号算出的固定宽窄，不随刷新变化 */
   function bars(seed) {
     var s = String(seed == null ? '' : seed);
@@ -180,6 +191,8 @@
         stamp.setAttribute('aria-hidden', 'true');
         box.appendChild(stamp);
         desk.appendChild(box);
+        var shareRow = shareButtons();
+        if (shareRow) desk.appendChild(shareRow);
         actions.appendChild(button(doc, 'redo', 'desk-btn', str(R.redo)));
         actions.appendChild(button(doc, 'next', 'desk-btn', str(R.nextCase)));
       }
@@ -193,6 +206,20 @@
         nav.appendChild(button(doc, 'next', 'desk-link', str(R.next)));
         desk.appendChild(nav);
       }
+    }
+
+    /* A3 的入口：三个按钮都交给 share.js；没有配置正式地址时不出现「复制链接」 */
+    function shareButtons() {
+      var SH = root.MITNC_SHARE;
+      var L = (T && T.share) || {};
+      if (!SH || typeof SH.handle !== 'function') return null;
+      var row = el(doc, 'div', 'desk-share');
+      [['share-image', L.saveImage], ['share-text', L.copyText], ['share-link', L.copyLink]].forEach(function (p) {
+        if (typeof p[1] !== 'string' || !p[1]) return;
+        if (p[0] === 'share-link' && typeof SH.linkAvailable === 'function' && !SH.linkAvailable()) return;
+        row.appendChild(button(doc, p[0], 'desk-btn', p[1]));
+      });
+      return row.childNodes.length ? row : null;
     }
 
     function focus(id) {
@@ -212,7 +239,7 @@
       try { root.history.replaceState(null, '', url); } catch (e) { /* 本地文件或沙箱里改不了地址栏，不影响审批 */ }
     }
 
-    function act(name) {
+    function act(name, trigger) {
       var focusId = 'deskTitle';
       if (name === 'deny' || name === 'approve') {
         if (!decide(S, name)) return;
@@ -223,6 +250,16 @@
         step(S, 1);
       } else if (name === 'prev') {
         step(S, -1);
+      } else if (name === 'share-image' || name === 'share-text' || name === 'share-link') {
+        var SH = root.MITNC_SHARE;
+        if (SH && typeof SH.handle === 'function') {
+          var sc = CASES[S.index];
+          SH.handle(name, {
+            T: T, tpl: tpl, caseId: sc.id, no: sc.no, file: sc.file,
+            decision: S.decision, bars: bars(sc.no), trigger: trigger || null
+          });
+        }
+        return;
       } else if (name === 'bench') {
         S.index = 0;
         S.decision = null;
@@ -241,7 +278,7 @@
 
     desk.addEventListener('click', function (e) {
       var b = e.target && e.target.closest ? e.target.closest('button[data-act]') : null;
-      if (b && desk.contains(b)) act(b.getAttribute('data-act'));
+      if (b && desk.contains(b)) act(b.getAttribute('data-act'), b);
     });
 
     var benchYou = doc.getElementById('benchYou');
@@ -251,6 +288,11 @@
         act('bench');
       });
     }
+
+    /* 浏览器返回：只有地址栏带着有效的回执参数、且和当前不同才重画；点锚点不算 */
+    root.addEventListener('popstate', function () {
+      if (applyLocation(S, root.location ? root.location.search : '')) render();
+    });
 
     render();
     if (parsed.notice) {
@@ -271,6 +313,7 @@
     redo: redo,
     step: step,
     parseParams: parseParams,
+    applyLocation: applyLocation,
     bars: bars,
     receipt: receipt,
     init: init
