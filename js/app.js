@@ -4,6 +4,8 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var SNAP = { repos: [], fetched: 0, total: 0, generatedAt: '', evidence: null };
+  /* 名单的证据字段、筛选和依据展示；没加载出来时名单退回只有链接和旧徽章的卡片 */
+  var E = window.MITNC_EVIDENCE || null;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function esc(s) {
@@ -87,27 +89,34 @@
     q: '',
     lang: 'ALL',
     sort: 'stars',
-    shown: 60
+    shown: 60,
+    license: 'ALL',
+    evStatus: 'ALL',
+    justFound: false,
+    prevSort: null,
+    spot: null,
+    index: null
   };
 
-  function toRepo(i) {
-    return {
-      n: i.full_name, u: i.html_url, d: i.description, s: i.stargazers_count, f: i.forks_count,
-      l: i.language, p: i.pushed_at, a: i.owner.avatar_url, v: null
-    };
-  }
-
   function merge(items) {
+    var now = new Date().toISOString();
+    if (E && state.index) {
+      items.forEach(function (item) { E.mergeLive(state.repos, state.index, item, now); });
+      return;
+    }
+    /* 证据模块没加载出来时的兜底合并：按名称去重，保留旧 v，不写首次发现时间 */
     var index = {};
     state.repos.forEach(function (r, i) { index[r.n] = i; });
     items.forEach(function (item) {
-      var r = toRepo(item);
+      var r = {
+        n: item.full_name, u: item.html_url, d: item.description, s: item.stargazers_count, f: item.forks_count,
+        l: item.language, p: item.pushed_at, a: item.owner.avatar_url, v: null
+      };
       if (index[r.n] === undefined) {
         state.repos.push(r);
         index[r.n] = state.repos.length - 1;
       } else {
-        var old = state.repos[index[r.n]];
-        r.v = old.v;
+        r.v = state.repos[index[r.n]].v;
         state.repos[index[r.n]] = r;
       }
     });
@@ -224,7 +233,23 @@
     return '<span class="c-badge ' + (k === 'keyword' ? 'kw' : 'no') + '">' + esc(T.list.badge[k]) + '</span>';
   }
 
+  /* 证据模块没加载出来时的兜底卡片：整卡是链接，只有旧徽章 */
+  function plainCard(r, rank) {
+    return '<a class="card" href="' + esc(safeUrl(r.u)) + '" target="_blank" rel="noopener noreferrer">' +
+      '<span class="c-top"><span class="c-rank">#' + rank + '</span><span>' + esc(tpl(T.list.pushed, { t: timeLabel(r.p) })) + '</span></span>' +
+      '<span class="c-name">' + esc(r.n) + '</span>' +
+      '<span class="c-desc">' + esc(r.d || T.list.noDesc) + '</span>' +
+      '<span class="c-meta"><span class="star">★ ' + fmt(r.s) + '</span><span>' + esc(langOf(r)) + '</span>' + badge(r) + '</span>' +
+      (r.v === 1 ? '<span class="stamp" aria-hidden="true">NO CLAUDE</span>' : '') +
+    '</a>';
+  }
+
+  function evCtx() {
+    return { T: T, state: state, lang: LANG, langOf: langOf, timeLabel: timeLabel, copyText: copyText, draw: drawList };
+  }
+
   function filtered() {
+    if (E) return E.filterAndSort(state.repos, state, evCtx());
     var q = state.q.trim().toLowerCase();
     var list = state.repos.filter(function (r) {
       if (state.lang !== 'ALL' && langOf(r) !== state.lang) return false;
@@ -243,6 +268,7 @@
   }
 
   function langCounts() {
+    if (E) return E.facets(state.repos, state, evCtx()).langs;
     var langs = {};
     var all = 0;
     state.repos.forEach(function (r) {
@@ -258,14 +284,11 @@
     var list = filtered();
     var rank = {};
     state.repos.slice().sort(function (a, b) { return b.s - a.s; }).forEach(function (r, i) { rank[r.n] = i + 1; });
+    var ctx = evCtx();
     var html = list.slice(0, state.shown).map(function (r) {
-      return '<a class="card" href="' + esc(safeUrl(r.u)) + '" target="_blank" rel="noopener noreferrer">' +
-        '<span class="c-top"><span class="c-rank">#' + rank[r.n] + '</span><span>' + esc(tpl(T.list.pushed, { t: timeLabel(r.p) })) + '</span></span>' +
-        '<span class="c-name">' + esc(r.n) + '</span>' +
-        '<span class="c-desc">' + esc(r.d || T.list.noDesc) + '</span>' +
-        '<span class="c-meta"><span class="star">★ ' + fmt(r.s) + '</span><span>' + esc(langOf(r)) + '</span>' + badge(r) + '</span>' +
-        (r.v === 1 ? '<span class="stamp" aria-hidden="true">NO CLAUDE</span>' : '') +
-      '</a>';
+      if (!E) return plainCard(r, rank[r.n]);
+      ctx.rank = rank[r.n];
+      return E.cardHtml(r, ctx);
     }).join('');
     if (!list.length) html = '<p class="empty">' + esc(T.list.empty) + '</p>';
     wall.innerHTML = html;
@@ -275,13 +298,21 @@
   }
 
   function drawLangs(langs) {
-    var top = Object.keys(langs).sort(function (a, b) { return langs[b] - langs[a]; }).slice(0, 12);
+    /* ALL 只是「全部」按钮的计数，不是语言：不能混进语言列表（基线里会多出一个 ALL 按钮） */
+    var top = Object.keys(langs).filter(function (l) { return l !== 'ALL'; }).sort(function (a, b) { return langs[b] - langs[a]; }).slice(0, 12);
     if (state.lang !== 'ALL' && top.indexOf(state.lang) === -1) top.push(state.lang);
     var html = '<button type="button" data-lang="ALL" aria-pressed="' + (state.lang === 'ALL') + '">' + esc(T.list.all) + '<b>' + fmt(langs.ALL) + '</b></button>';
     html += top.map(function (l) {
       return '<button type="button" data-lang="' + esc(l) + '" aria-pressed="' + (state.lang === l) + '">' + esc(l) + '<b>' + fmt(langs[l]) + '</b></button>';
     }).join('');
     $('#langs').innerHTML = html;
+  }
+
+  /* 名单相关的都从这一个入口重画：语言按钮、卡片、证据筛选和随机拜访 */
+  function drawList() {
+    drawLangs(langCounts());
+    drawWall();
+    if (E) E.refresh(evCtx());
   }
 
   /* ---------- 起因 ---------- */
@@ -570,8 +601,7 @@
   function drawAll() {
     drawCounter(state.total);
     drawStats();
-    drawLangs(langCounts());
-    drawWall();
+    drawList();
   }
 
   var live = $('#live');
@@ -637,6 +667,38 @@
     state.total = state.hasSnap && Number.isInteger(SNAP.total) && SNAP.total >= 1 ? SNAP.total : null;
     snapAt = new Date((state.hasSnap && (SNAP.totalAt || SNAP.generatedAt)) || Date.now());
 
+    if (E) {
+      /* 核验记录和旧抽查索引都是可缺省的数据文件：没有就按旧 v 字段显示 */
+      var records = E.indexRecords(window.MITNC_VERIFICATION);
+      var legacy = window.MITNC_LEGACY_CHECK && window.MITNC_LEGACY_CHECK.records;
+      state.repos.forEach(function (r) {
+        r.ev = E.recordFor(records, r);
+        var old = legacy && legacy[String(r.n).toLowerCase()];
+        if (old && typeof old.file === 'string') r.legacyFile = old.file;
+      });
+      state.index = E.buildIndex(state.repos);
+      /* 地址栏里带回来的筛选：打开证据、切换语言、复制筛选链接之后还是同一组结果 */
+      var f = E.readFilters(location.search);
+      state.q = f.q;
+      state.lang = f.lang;
+      state.license = f.license;
+      state.evStatus = f.evStatus;
+      state.sort = f.sort;
+      state.justFound = !!f.justFound;
+      if (state.justFound) { state.prevSort = 'stars'; state.sort = 'found'; }
+      /* 地址栏里的语言按大小写归一到名单里真实存在的写法；查不到就当作全部 */
+      if (state.lang !== 'ALL') {
+        var want = state.lang.toLowerCase();
+        var hit = state.repos.map(langOf).filter(function (l, i, a) { return a.indexOf(l) === i && l.toLowerCase() === want; })[0];
+        state.lang = hit || 'ALL';
+      }
+      $('#q').value = f.q;
+      E.init(evCtx());
+    } else {
+      /* 没有证据模块：新增的筛选控件没有监听器，直接收起来，不留点不动的按钮 */
+      $('#list').classList.add('no-evidence');
+    }
+
     drawTimeline();
     drawTone();
     generate();
@@ -653,6 +715,9 @@
     if (window.MITNC_NOTICE) window.MITNC_NOTICE.init({ T: T, tpl: tpl, reduceMotion: reduceMotion });
     if (window.MITNC_EGGS) window.MITNC_EGGS.init({ T: T, tpl: tpl, reduceMotion: reduceMotion, kicks: kickApi });
     applyMemeParam();
+    if (window.MITNC_TREND) {
+      window.MITNC_TREND.init({ T: T, history: window.MITNC_HISTORY, repos: SNAP.repos, snapAt: utcLabel(SNAP.generatedAt), snapTotal: state.total });
+    }
 
     live.classList.add('snap');
     if (state.total == null) {
@@ -693,7 +758,7 @@
       });
   }
 
-  var pending = 3;
+  var pending = 5;
   function ready() { if (--pending === 0) start(); }
   function load(src) {
     var s = document.createElement('script');
@@ -713,6 +778,8 @@
   load('js/memes.js');
   load('js/data.js');
   load('data/history.js');
+  load('data/verification.js');
+  load('data/legacy-check.js');
 
   /* ---------- 顶栏：切换语言、点分区直接滚过去并高亮 ---------- */
   $('#langBtn').addEventListener('click', function () {
@@ -776,15 +843,19 @@
   }).join('');
 
   /* ---------- 事件 ---------- */
-  $('#q').addEventListener('input', function (e) { state.q = e.target.value; state.shown = 60; drawLangs(langCounts()); drawWall(); });
-  $('#sort').addEventListener('change', function (e) { state.sort = e.target.value; state.shown = 60; drawWall(); });
+  /* 筛选变了就写回地址栏：切换语言、刷新之后还是同一组结果 */
+  function syncFilters() { if (E) E.syncUrl(state); }
+
+  $('#q').addEventListener('input', function (e) { state.q = e.target.value; state.shown = 60; state.spot = null; syncFilters(); drawList(); });
+  $('#sort').addEventListener('change', function (e) { state.sort = e.target.value; state.justFound = false; state.shown = 60; state.spot = null; syncFilters(); drawList(); });
   $('#langs').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-lang]');
     if (!b) return;
     state.lang = b.dataset.lang;
     state.shown = 60;
-    $$('#langs button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
-    drawWall();
+    state.spot = null;
+    syncFilters();
+    drawList();
   });
   $('#more').addEventListener('click', function () { state.shown += 60; drawWall(); });
 
