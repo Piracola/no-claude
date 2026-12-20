@@ -577,7 +577,8 @@ window.MITNC_I18N = {
         repoPh: 'owner/repo',
         refuse: '拒绝事项',
         refusePh: '例如：不用于训练模型、不抓取本仓库',
-        lang: '成稿语言'
+        lang: '成稿语言',
+        tone: '语气'
       },
       langs: { zh: '中文', en: 'English' },
       tones: { serious: '一本正经', deadpan: '冷面讽刺', minimal: '极简拒绝' },
@@ -987,7 +988,6 @@ window.MITNC_I18N = {
       ],
       days: {
         label: '事件计时',
-       since: '公告发布后第 {n} 天',
         since: '距公告发布 {n} 天',
         before: '距公告发布还有 {n} 天',
         today: '公告发布当天',
@@ -1631,7 +1631,8 @@ window.MITNC_I18N = {
         repoPh: 'owner/repo',
         refuse: 'What you refuse',
         refusePh: 'e.g. no training on this repo, no crawling',
-        lang: 'Language of the notice'
+        lang: 'Language of the notice',
+        tone: 'Tone'
       },
       langs: { zh: '中文', en: 'English' },
       tones: { serious: 'Dead serious', deadpan: 'Deadpan', minimal: 'Minimal refusal' },
@@ -2041,9 +2042,8 @@ window.MITNC_I18N = {
       ],
       days: {
         label: 'Event clock',
-       since: 'Day {n} since the announcement',
         since: '{n} days since the announcement',
-       before: '{n} days until the announcement',
+        before: '{n} days until the announcement',
         today: 'The day of the announcement',
         note: 'Counted in UTC calendar days from 2026-12-18. The announcement gives no exact time, so this stops at days.'
       },

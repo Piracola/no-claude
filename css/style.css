@@ -314,7 +314,8 @@ main.shake { animation: shake 0.36s linear; }
 .lightbox, .egg { border: 2px solid var(--ink); background: var(--paper); color: var(--ink); padding: 0; max-width: 94vw; }
 .lightbox::backdrop, .egg::backdrop { background: rgba(10, 10, 10, 0.82); }
 .lightbox form, .egg form { display: flex; justify-content: flex-end; border-bottom: 2px solid var(--ink); }
-.lightbox-close { border: 0; background: transparent; padding: 10px 16px; font-family: var(--mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+/* 至少 44×44 的可点击区域，灯箱、404 彩蛋、分享和验证码弹窗共用 */
+.lightbox-close { border: 0; background: transparent; padding: 10px 16px; min-width: 44px; min-height: 44px; font-family: var(--mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
 .lightbox-close:hover { background: var(--ink); color: var(--paper); }
 .lightbox figure { padding: 16px; max-width: 94vw; }
 .lightbox img { display: block; max-width: 100%; max-height: 76vh; margin: 0 auto; }

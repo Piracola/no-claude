@@ -533,7 +533,8 @@
       name: 'mitnc-card-' + slug + '-' + LANG + '.png',
       title: T.memes.cardTitle,
       imageAlt: tpl(T.memes.cardAlt, { slug: slug }),
-      text: [cap, body, T.memes.cardLast, site || T.share.text.noLink].join('\n')
+      /* 文字导出也要带戏仿标识：系统分享和「排不下时只给文案」的兜底用的是同一段 */
+      text: [T.share.posterTag, cap, body, T.memes.cardLast, site || T.share.text.noLink].join('\n')
     });
   }
 
