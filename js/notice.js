@@ -312,9 +312,12 @@
     form.appendChild(langWrap);
 
     var toneWrap = el(doc, 'div', 'notice-field notice-tones-field');
-    toneWrap.appendChild(el(doc, 'span', 'notice-label', ''));
+    var toneLab = el(doc, 'span', 'notice-label', str(F.tone));
+    toneLab.id = 'noticeToneLabel';
+    toneWrap.appendChild(toneLab);
     var tones = el(doc, 'div', 'notice-tones');
     tones.setAttribute('role', 'group');
+    tones.setAttribute('aria-labelledby', 'noticeToneLabel');
     TONES.forEach(function (t) {
       var b = el(doc, 'button', 'notice-tone', str(N.tones && N.tones[t]) || t);
       b.type = 'button';

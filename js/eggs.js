@@ -7,7 +7,6 @@
     { key: 'unlimited', n: 1000 }
   ];
   var KICK_KEY = 'mitnc-kicks';
-  var SEEN_KEY = 'mitnc-kicks-seen';
   var ANCHOR = '2026-12-18';
   var DAY = 86400000;
 
@@ -33,20 +32,10 @@
     return out;
   }
 
-  function parseSeen(v) {
-    var out = [];
-    String(v == null ? '' : v).split(',').forEach(function (k) {
-      k = k.trim();
-      if (!k || out.indexOf(k) >= 0) return;
-      TIERS.forEach(function (t) { if (t.key === k) out.push(k); });
-    });
-    return out;
-  }
-
-  function serializeSeen(list) {
-    return (Array.isArray(list) ? list : []).filter(function (k) {
-      return TIERS.some(function (t) { return t.key === k; });
-    }).join(',');
+  /* 提示只在本次打开期间生效：这次点击跨过的档位里，还没提示过的才算新的 */
+  function freshTiers(prev, next, toasted) {
+    var done = Array.isArray(toasted) ? toasted : [];
+    return crossed(prev, next).filter(function (key) { return done.indexOf(key) < 0; });
   }
 
   /* ---------- 今日安全理由：按 UTC 日期固定选一句 ---------- */
@@ -208,14 +197,6 @@
     if (node) node.textContent = '×' + Number(n).toLocaleString('en-US');
   }
 
-  function readSeen() {
-    try { return parseSeen(root.localStorage.getItem(SEEN_KEY)); } catch (e) { return []; }
-  }
-
-  function writeSeen(list) {
-    try { root.localStorage.setItem(SEEN_KEY, serializeSeen(list)); } catch (e) { /* 禁用存储时每档只在本次页面内提示一次 */ }
-  }
-
   function kicks() { return ui.store ? Math.max(0, Math.floor(Number(ui.store.get()) || 0)) : localGet(); }
 
   function setKicks(n) {
@@ -256,14 +237,9 @@
   function onKick(count) {
     if (!started) return;
     var n = Math.max(0, Math.floor(Number(count) || 0));
-    var got = crossed(ui.last, n);
+    var fresh = freshTiers(ui.last, n, ui.toasted);
     ui.last = n;
-    var seen = readSeen();
-    var fresh = got.filter(function (key) { return seen.indexOf(key) < 0; });
-    if (got.length) {
-      got.forEach(function (key) { if (seen.indexOf(key) < 0) seen.push(key); });
-      writeSeen(seen);
-    }
+    fresh.forEach(function (key) { ui.toasted.push(key); });
     if (fresh.length) toast(fresh[fresh.length - 1]);
     refreshKicks();
   }
@@ -271,7 +247,7 @@
   function resetKicks() {
     setKicks(0);
     ui.last = 0;
-    writeSeen([]);
+    ui.toasted = [];
     if (ui.kickNote) ui.kickNote.textContent = '';
     refreshKicks();
     var k = (ui.T.eggs || {}).kicks || {};
@@ -287,9 +263,13 @@
     var d = el(doc, 'dialog', 'egg-dialog egg-anthropic');
     d.id = 'eggAnthropic';
     var inner = el(doc, 'div', 'blocked-inner');
-    inner.appendChild(el(doc, 'p', 'egg-sim', str(A.tag)));
+    var sim = el(doc, 'p', 'egg-sim', str(A.tag));
+    sim.id = 'eggAnthropicSim';
+    inner.appendChild(sim);
     inner.appendChild(el(doc, 'p', 'blocked-code', str(B.code)));
-    inner.appendChild(el(doc, 'p', 'blocked-title', str(B.title)));
+    var title = el(doc, 'p', 'blocked-title', str(B.title));
+    title.id = 'eggAnthropicTitle';
+    inner.appendChild(title);
     inner.appendChild(el(doc, 'p', 'blocked-p', str(B.p1)));
     inner.appendChild(el(doc, 'p', 'blocked-small', str(B.p2).replace(/<br\s*\/?>/gi, '\n')));
     inner.appendChild(el(doc, 'p', 'egg-sim-note', str(A.note)));
@@ -298,6 +278,9 @@
     back.setAttribute('data-egg-close', '1');
     inner.appendChild(back);
     d.appendChild(inner);
+    /* 读屏器读出标题，并把「模拟」标注一起念出来 */
+    d.setAttribute('aria-labelledby', 'eggAnthropicTitle');
+    d.setAttribute('aria-describedby', 'eggAnthropicSim');
     doc.body.appendChild(d);
     return d;
   }
@@ -316,7 +299,9 @@
     d.appendChild(form);
     var body = el(doc, 'div', 'captcha-body');
     body.appendChild(el(doc, 'p', 'egg-code', str(C.tag)));
-    body.appendChild(el(doc, 'p', 'captcha-q', str(C.question)));
+    var q = el(doc, 'p', 'captcha-q', str(C.question));
+    q.id = 'eggCaptchaQuestion';
+    body.appendChild(q);
     body.appendChild(el(doc, 'p', 'captcha-hint', str(C.hint)));
     var grid = el(doc, 'div', 'captcha-grid');
     grid.setAttribute('role', 'group');
@@ -339,6 +324,7 @@
     body.appendChild(out);
     body.appendChild(el(doc, 'p', 'egg-note', str(C.note)));
     d.appendChild(body);
+    d.setAttribute('aria-labelledby', 'eggCaptchaQuestion');
     doc.body.appendChild(d);
     ui.captchaOut = out;
     return d;
@@ -425,7 +411,7 @@
       T: T, host: host, store: ctx.kicks || null,
       kickNote: doc.getElementById('kickAch'),
       tierNodes: [], status: null, kickSum: null, captcha: null, captchaOut: null,
-      last: 0
+      last: 0, toasted: []
     };
     ui.last = kicks();
     render();
@@ -469,8 +455,7 @@
     ANCHOR: ANCHOR,
     tierIndex: tierIndex,
     crossed: crossed,
-    parseSeen: parseSeen,
-    serializeSeen: serializeSeen,
+    freshTiers: freshTiers,
     utcDateStr: utcDateStr,
     reasonIndex: reasonIndex,
     dayNumber: dayNumber,

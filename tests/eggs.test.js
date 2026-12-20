@@ -26,12 +26,14 @@ test('下桌成就：10、100、1,000 三档，跨档才算解锁', () => {
   assert.equal(E.tierIndex(9), -1);
   assert.equal(E.tierIndex(10), 0);
   assert.equal(E.tierIndex(1000), 2);
-  /* 提示记录：只认这三档，重复的只留一份 */
-  assert.deepEqual(E.parseSeen('care,care'), ['care']);
-  assert.deepEqual(E.parseSeen('care,nope, committee'), ['care', 'committee']);
-  assert.deepEqual(E.parseSeen(null), []);
-  assert.equal(E.serializeSeen(['care', 'x']), 'care');
-  assert.equal(E.serializeSeen([]), '');
+  /* 每档只提示一次：提示记录只在本次打开期间有效，不写进存储 */
+  assert.deepEqual(E.freshTiers(9, 10, []), ['care']);
+  assert.deepEqual(E.freshTiers(9, 10, ['care']), []);
+  assert.deepEqual(E.freshTiers(9, 100, ['care']), ['committee']);
+  assert.deepEqual(E.freshTiers(9, 1000, ['care', 'committee']), ['unlimited']);
+  assert.deepEqual(E.freshTiers(10, 11, []), []);
+  assert.deepEqual(E.freshTiers(10, 11, null), []);
+  assert.deepEqual(E.freshTiers(0, 1000, ['care', 'committee', 'unlimited']), []);
   ['care', 'committee', 'unlimited'].forEach((k) => {
     assert.equal(typeof I.zh.eggs.kicks.tiers[k], 'string');
     assert.equal(typeof I.en.eggs.kicks.tiers[k], 'string');
@@ -89,9 +91,10 @@ test('事件计时：按自然日算，没有精确时刻就不编秒数', () =>
 });
 
 test('梗图永久链接：每条有固定 slug，排序变了旧链接照样定位', () => {
-  assert.equal(MEMES.length, 31);
+  /* 31 条只是基线，以后可以加；slug 必须唯一 */
+  assert.ok(MEMES.length >= 31, '梗图不少于基线 31 条');
   const ids = MEMES.map((m) => m.id);
-  assert.equal(new Set(ids).size, 31, 'slug 不能重复');
+  assert.equal(new Set(ids).size, MEMES.length, 'slug 不能重复');
   ids.forEach((id) => assert.match(id, /^[a-z0-9-]+$/));
   const ladder = E.findBySlug(MEMES, 'ladder');
   assert.ok(ladder);
@@ -100,7 +103,8 @@ test('梗图永久链接：每条有固定 slug，排序变了旧链接照样定
   const reversed = MEMES.slice().reverse();
   const again = E.findBySlug(reversed, 'ladder');
   assert.equal(again.meme, ladder.meme);
-  assert.equal(again.index, 29);
+  assert.equal(reversed[again.index], ladder.meme);
+  assert.notEqual(again.index, ladder.index, '倒序后位置确实变了，仍然找得到');
   assert.equal(E.findBySlug(MEMES, 'nope'), null);
   assert.equal(E.findBySlug(MEMES, ''), null);
   assert.equal(E.findBySlug(null, 'ladder'), null);
@@ -122,7 +126,7 @@ test('自制卡片的正文换成纯文本再导出', () => {
   assert.equal(E.plainFromHtml(''), '');
   assert.equal(E.plainFromHtml(null), '');
   const made = MEMES.filter((m) => m.made);
-  assert.equal(made.length, 3);
+  assert.ok(made.length >= 3, '本站自制卡片不少于 3 张');
   made.forEach((m) => {
     ['zh', 'en'].forEach((lang) => {
       const text = E.plainFromHtml(m.body[lang]);
@@ -197,6 +201,11 @@ test('彩蛋不伪造浏览器标识、不触发封站逻辑、不发请求', ()
   });
   /* 只读这个标记判断要不要初始化，不改它 */
   assert.ok(src.includes('root.MITNC_BLOCKED'));
+  /* 成就提示不新增持久化键：只留 mitnc-kicks */
+  assert.ok(!src.includes('mitnc-kicks-seen'));
+  const keys = src.match(/localStorage\.(?:get|set)Item\(([^,)]*)/g) || [];
+  assert.ok(keys.length > 0);
+  keys.forEach((k) => assert.ok(k.includes('KICK_KEY'), k));
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.ok(html.includes('css/eggs.css'));
   assert.ok(html.includes('js/eggs.js'));
@@ -208,6 +217,42 @@ test('彩蛋不伪造浏览器标识、不触发封站逻辑、不发请求', ()
   assert.ok(app.includes('MITNC_EGGS.onKick'));
   assert.ok(app.includes('applyMemeParam'));
   assert.ok(app.includes('data-meme-act'));
+});
+
+test('自制卡片的文字导出带戏仿标识（系统分享和「排不下只给文案」共用这一段）', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  assert.ok(/text: \[T\.share\.posterTag, cap, body, T\.memes\.cardLast/.test(app), '文字导出第一行要是戏仿标签');
+  assert.ok(I.zh.share.posterTag.includes('PARODY'));
+  assert.ok(I.en.share.posterTag.includes('PARODY'));
+});
+
+test('两个彩蛋弹窗和公告语气组都有可访问名称', () => {
+  const eggs = fs.readFileSync(path.join(__dirname, '..', 'js', 'eggs.js'), 'utf8');
+  assert.ok(eggs.includes("d.setAttribute('aria-labelledby', 'eggAnthropicTitle')"));
+  assert.ok(eggs.includes("d.setAttribute('aria-describedby', 'eggAnthropicSim')"));
+  assert.ok(eggs.includes("d.setAttribute('aria-labelledby', 'eggCaptchaQuestion')"));
+  assert.ok(eggs.includes("title.id = 'eggAnthropicTitle'"));
+  assert.ok(eggs.includes("q.id = 'eggCaptchaQuestion'"));
+  const notice = fs.readFileSync(path.join(__dirname, '..', 'js', 'notice.js'), 'utf8');
+  assert.ok(notice.includes("toneLab.id = 'noticeToneLabel'"));
+  assert.ok(notice.includes("tones.setAttribute('aria-labelledby', 'noticeToneLabel')"));
+  assert.ok(!/el\(doc, 'span', 'notice-label', ''\)/.test(notice), '语气标签不能是空串');
+  assert.equal(I.zh.notice.fields.tone, '语气');
+  assert.equal(I.en.notice.fields.tone, 'Tone');
+});
+
+test('空的提示条不设 display:none，读屏器才能播报后写入的文字', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'eggs.css'), 'utf8');
+  assert.ok(!/#memeNote:empty\s*\{[^}]*display:\s*none/.test(css));
+  assert.ok(/#memeNote:empty\s*\{\s*margin:\s*0;\s*min-height:\s*0;\s*\}/.test(css));
+});
+
+test('弹窗关闭按钮的可点击区域至少 44×44', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const rule = /\.lightbox-close\s*\{([^}]*)\}/.exec(css);
+  assert.ok(rule, '找不到 .lightbox-close');
+  assert.match(rule[1], /min-width:\s*44px/);
+  assert.match(rule[1], /min-height:\s*44px/);
 });
 
 test('eggs 中英文文案结构一致，理由和验证码选项一一对应', () => {

@@ -8,7 +8,8 @@
 .meme-act:hover { background: var(--ink); color: var(--paper); }
 .meme.is-target { outline: 3px solid var(--red); outline-offset: 3px; }
 .meme-body:focus { outline: 3px solid var(--red); outline-offset: -3px; }
-#memeNote:empty { display: none; }
+/* 空的提示条不能 display:none，否则读屏器不播报后来写入的文字 */
+#memeNote:empty { margin: 0; min-height: 0; }
 .lightbox .meme-act { margin-top: 10px; }
 
 .kick-ach { margin-top: 10px; min-height: 1.4em; font-size: 13px; color: var(--red-text); font-weight: 700; }
