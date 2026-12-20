@@ -393,27 +393,135 @@
   }
 
   /* ---------- 梗图 ---------- */
+  function memeSlug(m) { return m && typeof m.id === 'string' ? m.id : ''; }
+
+  function findMeme(slug) {
+    var list = window.MITNC_MEMES || [];
+    var EG = window.MITNC_EGGS;
+    if (EG && typeof EG.findBySlug === 'function') return EG.findBySlug(list, slug);
+    for (var i = 0; i < list.length; i++) {
+      if (memeSlug(list[i]) === slug) return { meme: list[i], index: i };
+    }
+    return null;
+  }
+
+  /* 自制卡片的正文是带标签的模板，导出前换成纯文本 */
+  function plainBody(html) {
+    var EG = window.MITNC_EGGS;
+    if (EG && typeof EG.plainFromHtml === 'function') return EG.plainFromHtml(html);
+    return String(html == null ? '' : html).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '').trim();
+  }
+
   function drawMemes() {
     var list = window.MITNC_MEMES || [];
     $('#memeWall').innerHTML = list.map(function (m, i) {
       var cap = loc(m.cap);
+      var id = memeSlug(m);
       var tag = '<span class="meme-tag' + (m.made ? ' made' : '') + '">' + esc(m.made ? T.memes.tags.made : (T.memes.tags[m.tag] || m.tag || T.memes.tags.netizen)) + '</span>';
       var body = m.img
-        ? '<img src="' + esc(imgUrl(m.img)) + '" alt="' + esc(loc(m.alt) || cap) + '"' + (m.w ? ' width="' + m.w + '" height="' + m.h + '"' : '') + ' loading="lazy" tabindex="0" role="button" data-i="' + i + '">'
-        : '<div class="meme-body">' + loc(m.body) + '</div>';
+        ? '<img src="' + esc(imgUrl(m.img)) + '" alt="' + esc(loc(m.alt) || cap) + '"' + (m.w ? ' width="' + m.w + '" height="' + m.h + '"' : '') + ' loading="lazy" tabindex="0" role="button" data-id="' + esc(id) + '" data-i="' + i + '">'
+        : '<div class="meme-body" id="meme-' + esc(id) + '" tabindex="-1">' + loc(m.body) + '</div>';
       var src = m.src ? '<a class="meme-src" href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">' + esc(T.memes.srcPrefix) + esc((LANG === 'en' && m.srcNameEn) || m.srcName || m.src) + ' ↗</a>' : '';
-      return '<figure class="meme">' + body + '<figcaption>' + tag + esc(cap) + src + '</figcaption></figure>';
+      /* 第三方图片只给带出处的页面链接；本站自制卡片才给再创作导出 */
+      var acts = '<span class="meme-acts"><button type="button" class="meme-act" data-meme-act="link" data-id="' + esc(id) + '">' + esc(T.memes.copyLink) + '</button>' +
+        (m.made ? '<button type="button" class="meme-act" data-meme-act="export" data-id="' + esc(id) + '">' + esc(T.memes.saveCard) + '</button>' : '') + '</span>';
+      return '<figure class="meme" id="meme-card-' + esc(id) + '" data-id="' + esc(id) + '">' + body + '<figcaption>' + tag + esc(cap) + src + acts + '</figcaption></figure>';
     }).join('');
   }
 
   var lightbox = $('#lightbox');
-  function openLightbox(i) {
-    var m = (window.MITNC_MEMES || [])[i];
-    if (!m || !m.img) return;
+  var memeNote = $('#memeNote');
+
+  function memeStatus(text) { if (memeNote) memeNote.textContent = text || ''; }
+
+  /* 打开灯箱时把 slug 写进地址栏，关闭时拿掉：旧链接永远指向同一张卡 */
+  function setMemeParam(slug) {
+    var SH = window.MITNC_SHARE;
+    if (!SH || typeof SH.writeState !== 'function' || !window.history || !history.replaceState) return;
+    var search = SH.writeState(location.search, { meme: slug || null });
+    try { history.replaceState(null, '', location.pathname + search + (location.hash || '')); } catch (e) { /* 本地文件或沙箱里改不了地址栏，不影响灯箱 */ }
+  }
+
+  function openLightbox(slug, trigger) {
+    var hit = findMeme(slug);
+    var m = hit && hit.meme;
+    if (!m || !m.img) return false;
     $('#lightboxImg').src = imgUrl(m.img);
     $('#lightboxImg').alt = loc(m.alt) || loc(m.cap);
-    $('#lightboxCap').innerHTML = esc(loc(m.cap)) + (m.src ? ' <a href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">' + esc(T.memes.srcLink) + ' ↗</a>' : '');
-    if (typeof lightbox.showModal === 'function') lightbox.showModal();
+    $('#lightboxCap').innerHTML = esc(loc(m.cap)) + (m.src ? ' <a href="' + esc(safeUrl(m.src)) + '" target="_blank" rel="noopener noreferrer">' + esc(T.memes.srcLink) + ' ↗</a>' : '') +
+      '<br><button type="button" class="meme-act" data-meme-act="link" data-id="' + esc(memeSlug(m)) + '">' + esc(T.memes.copyLink) + '</button>';
+    setMemeParam(memeSlug(m));
+    var EG = window.MITNC_EGGS;
+    if (EG && typeof EG.openModal === 'function') EG.openModal(lightbox, trigger || null);
+    else if (typeof lightbox.showModal === 'function') lightbox.showModal();
+    return true;
+  }
+
+  lightbox.addEventListener('close', function () { setMemeParam(null); });
+
+  function copyMemeLink(slug, trigger) {
+    var SH = window.MITNC_SHARE;
+    if (!SH || typeof SH.exportText !== 'function' || typeof SH.memeLink !== 'function' || typeof SH.currentSite !== 'function') {
+      memeStatus(T.memes.linkUnavailable);
+      return;
+    }
+    var link = SH.memeLink(SH.currentSite(), { lang: LANG, meme: slug });
+    if (!link) { memeStatus(T.memes.linkUnavailable); return; }
+    SH.exportText(link, {
+      T: T, tpl: tpl, trigger: trigger || null, statusEl: memeNote,
+      ok: T.memes.linkCopied, title: T.memes.copyLink
+    });
+  }
+
+  /* 只有本站自制卡片才直接给再创作导出：交给 share.js 同一套海报排版 */
+  function exportMemeCard(slug, trigger) {
+    var hit = findMeme(slug);
+    var m = hit && hit.meme;
+    var SH = window.MITNC_SHARE;
+    if (!m || !m.made || !SH || typeof SH.exportPoster !== 'function') return;
+    var body = plainBody(loc(m.body));
+    var cap = loc(m.cap);
+    var blocks = [
+      { kind: 'file', role: 'mono', weight: 700, size: 30, lh: 1.35, gap: 0, text: tpl(T.memes.cardLabel, { slug: slug }) },
+      { kind: 'line', role: 'sans', weight: 400, size: 28, lh: 1.45, gap: 10, text: cap }
+    ];
+    body.split('\n').forEach(function (line) {
+      blocks.push({ kind: 'line', role: 'mono', weight: 400, size: 32, lh: 1.5, gap: 14, text: line });
+    });
+    blocks.push({ kind: 'last', role: 'display', weight: 900, size: 52, lh: 1.22, gap: 26, text: T.memes.cardLast, rule: true });
+    var site = typeof SH.currentSite === 'function' ? SH.currentSite() : '';
+    var model = {
+      lang: LANG, brand: 'MITNC', tag: T.share.posterTag, decision: 'deny',
+      stamp: T.memes.cardStamp,
+      source: m.src ? tpl(T.memes.cardSource, { name: (LANG === 'en' && m.srcNameEn) || m.srcName || m.src }) : '',
+      site: site || '', foot: T.memes.cardFoot,
+      bars: null, title: T.memes.cardTitle, last: T.memes.cardLast, blocks: blocks
+    };
+    SH.exportPoster(model, {
+      T: T, tpl: tpl, trigger: trigger || null, statusEl: memeNote,
+      name: 'mitnc-card-' + slug + '-' + LANG + '.png',
+      title: T.memes.cardTitle,
+      imageAlt: tpl(T.memes.cardAlt, { slug: slug }),
+      text: [cap, body, T.memes.cardLast, site || T.share.text.noLink].join('\n')
+    });
+  }
+
+  /* 永久链接：?meme=<slug> 定位到原卡，图片卡顺便打开灯箱，文字卡把焦点放到卡上 */
+  function applyMemeParam() {
+    var EG = window.MITNC_EGGS;
+    var slug = EG && typeof EG.parseMemeParam === 'function' ? EG.parseMemeParam(location.search) : '';
+    if (!slug) return;
+    var hit = findMeme(slug);
+    var card = hit ? document.getElementById('meme-card-' + slug) : null;
+    if (!hit || !card) { memeStatus(T.memes.notFound); return; }
+    card.classList.add('is-target');
+    if (card.scrollIntoView) card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    if (hit.meme.img) {
+      openLightbox(slug, card.querySelector('img'));
+      return;
+    }
+    var node = card.querySelector('.meme-body');
+    if (node) { try { node.focus({ preventScroll: true }); } catch (e) { node.focus(); } }
   }
 
   /* ---------- 复制 ---------- */
@@ -542,6 +650,9 @@
     if (window.MITNC_SHARE) window.MITNC_SHARE.init({ T: T, tpl: tpl, reduceMotion: reduceMotion });
     if (window.MITNC_REVIEW) window.MITNC_REVIEW.init({ T: T, tpl: tpl, reduceMotion: reduceMotion });
     if (window.MITNC_PASS) window.MITNC_PASS.init({ T: T, tpl: tpl, reduceMotion: reduceMotion });
+    if (window.MITNC_NOTICE) window.MITNC_NOTICE.init({ T: T, tpl: tpl, reduceMotion: reduceMotion });
+    if (window.MITNC_EGGS) window.MITNC_EGGS.init({ T: T, tpl: tpl, reduceMotion: reduceMotion, kicks: kickApi });
+    applyMemeParam();
 
     live.classList.add('snap');
     if (state.total == null) {
@@ -641,6 +752,7 @@
     kicks++;
     try { localStorage.setItem('mitnc-kicks', String(kicks)); } catch (e) { /* 同上 */ }
     kickCount.textContent = '×' + fmt(kicks);
+    if (window.MITNC_EGGS && typeof window.MITNC_EGGS.onKick === 'function') window.MITNC_EGGS.onKick(kicks);
     if (reduceMotion) return;
     var stamp = $('#kickStamp');
     var main = $('main');
@@ -650,6 +762,15 @@
     stamp.classList.add('go');
     main.classList.add('shake');
   });
+  /* 彩蛋模块要读写同一个计数：清零之后这里的数字也要跟着变 */
+  var kickApi = {
+    get: function () { return kicks; },
+    set: function (n) {
+      kicks = Math.max(0, Math.floor(Number(n) || 0));
+      try { localStorage.setItem('mitnc-kicks', String(kicks)); } catch (e) { /* 同上 */ }
+      kickCount.textContent = '×' + fmt(kicks);
+    }
+  };
   $('#ticker2').innerHTML = [1, 2, 3, 4, 5, 6].map(function () {
     return T.ticker2.map(function (x) { return '<span>' + esc(x) + '</span><i>///</i>'; }).join('');
   }).join('');
@@ -685,16 +806,25 @@
   $('#genBtn').addEventListener('click', generate);
 
   $('#memeWall').addEventListener('click', function (e) {
-    if (e.target.tagName === 'IMG') openLightbox(Number(e.target.dataset.i));
+    var b = e.target.closest ? e.target.closest('button[data-meme-act]') : null;
+    if (b) {
+      var slug = b.getAttribute('data-id');
+      if (b.getAttribute('data-meme-act') === 'export') exportMemeCard(slug, b);
+      else copyMemeLink(slug, b);
+      return;
+    }
+    if (e.target.tagName === 'IMG') openLightbox(e.target.getAttribute('data-id'), e.target);
   });
   $('#memeWall').addEventListener('keydown', function (e) {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName === 'IMG') {
       e.preventDefault();
-      openLightbox(Number(e.target.dataset.i));
+      openLightbox(e.target.getAttribute('data-id'), e.target);
     }
   });
   lightbox.addEventListener('click', function (e) {
-    if (e.target === lightbox) lightbox.close();
+    if (e.target === lightbox) { lightbox.close(); return; }
+    var b = e.target.closest ? e.target.closest('button[data-meme-act]') : null;
+    if (b && lightbox.contains(b)) copyMemeLink(b.getAttribute('data-id'), b);
   });
 
   $$('.copy').forEach(function (btn) {
@@ -718,16 +848,28 @@
   egg.addEventListener('click', function (e) {
     if (e.target === egg) egg.close();
   });
-  document.addEventListener('keydown', function (e) {
+  function legacyLetter(e) {
     var tag = (e.target.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (!/^[a-z]$/i.test(e.key)) return;
-    typed = (typed + e.key.toLowerCase()).slice(-6);
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return '';
+    return /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : '';
+  }
+  document.addEventListener('keydown', function (e) {
+    var EG = window.MITNC_EGGS;
+    /* 输入框、可编辑内容和打开着的弹窗都不累积；eggs.js 没加载出来时退回原来的判断 */
+    var ch = EG && typeof EG.eggLetter === 'function'
+      ? EG.eggLetter(e, EG.hasOpenDialog(document))
+      : legacyLetter(e);
+    if (!ch) return;
+    typed = (typed + ch).slice(-6);
     if (typed === 'claude' && typeof egg.showModal === 'function') {
       typed = '';
-      if (lightbox.open) lightbox.close();
-      if (window.MITNC_SHARE && window.MITNC_SHARE.closeDialog) window.MITNC_SHARE.closeDialog();
-      egg.showModal();
+      if (EG && typeof EG.openModal === 'function') {
+        EG.openModal(egg, null);
+      } else {
+        if (lightbox.open) lightbox.close();
+        if (window.MITNC_SHARE && window.MITNC_SHARE.closeDialog) window.MITNC_SHARE.closeDialog();
+        egg.showModal();
+      }
     }
   });
 

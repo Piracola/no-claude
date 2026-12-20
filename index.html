@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="css/review.css">
 <link rel="stylesheet" href="css/ladder.css">
 <link rel="stylesheet" href="css/share.css">
+<link rel="stylesheet" href="css/notice.css">
+<link rel="stylesheet" href="css/eggs.css">
 <script>
   if (/ClaudeBot|Claude-User|Claude-Web|Claude-SearchBot|anthropic-ai/i.test(navigator.userAgent)) window.MITNC_BLOCKED = true;
 </script>
@@ -90,6 +92,7 @@
         <a id="evidenceLink" href="#evidence" data-i18n="hero.evidenceLink">查看证据</a>
       </p>
       <button class="kick" id="kickBtn" type="button"><span data-i18n="hero.kick">让 A 社下桌</span><b id="kickCount">×0</b></button>
+      <p class="kick-ach" id="kickAch" role="status" aria-live="polite"></p>
     </div>
   </div>
 </section>
@@ -215,6 +218,7 @@
     <h2 data-i18n="memes.title">梗图</h2>
     <p data-i18n="memes.sub">网上关于 A 社和 Dario Amodei 的梗，附出处。部分是网友 P 图或 AI 生成，不是真实照片。图片版权归原作者。</p>
   </header>
+  <p class="note" id="memeNote" role="status" aria-live="polite"></p>
   <div class="memes" id="memeWall"></div>
 </section>
 
@@ -233,6 +237,7 @@
       <p class="gen-note" data-i18n="tone.gen.note">句子结构照抄 12 月 18 日那份公告，内容是拼的。不代表 Anthropic 的立场。</p>
     </div>
   </div>
+  <div class="notice" id="notice"><p class="notice-fallback" data-i18n="notice.fallback">公告生成器的脚本没有加载出来。</p></div>
 </section>
 
 <section class="section" id="join">
@@ -293,6 +298,7 @@ Disallow: /</code></pre>
 
 <footer class="foot">
   <p class="foot-sign" data-i18n="foot.sign">A 社免进</p>
+  <div class="eggs" id="eggs"><p class="eggs-fallback" data-i18n="eggs.fallback">彩蛋的脚本没有加载出来。</p></div>
   <div class="foot-meta">
     <p><span data-i18n="foot.meta1a">本站代码以</span> <a href="https://github.com/the-shop/mitnc" target="_blank" rel="noopener noreferrer">MITNC-1.0</a> <span data-i18n="foot.meta1b">发布。本站与 Anthropic、The Shop 都没有关联。</span></p>
     <p data-i18n="foot.meta2">仓库数据来自 GitHub 公开搜索 API。梗图版权归各自作者。</p>
@@ -317,6 +323,8 @@ Disallow: /</code></pre>
 <script src="js/review.js" defer></script>
 <script src="js/pass.js" defer></script>
 <script src="js/share.js" defer></script>
+<script src="js/notice.js" defer></script>
+<script src="js/eggs.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/ladder.js" defer></script>
 </body>

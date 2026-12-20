@@ -129,6 +129,8 @@
 
   /* ---------- 海报排版 ---------- */
   function blocksOf(m) {
+    /* 别的模块自带内容块时直接用它的：同一套排版、同一套检查 */
+    if (Array.isArray(m.blocks) && m.blocks.length) return m.blocks;
     var b = [
       { kind: 'file', role: 'mono', weight: 700, size: 30, lh: 1.35, gap: 0, text: m.fileLine },
       { kind: 'who', role: 'mono', weight: 400, size: 26, lh: 1.4, gap: 8, text: m.who },
@@ -694,10 +696,10 @@
   }
 
   /* 取消或失败都不改页面状态 */
-  function systemShare(m) {
+  function systemShare(share) {
     var nav = root.navigator;
     if (!nav || typeof nav.share !== 'function') return Promise.resolve('unsupported');
-    var data = { title: 'MITNC · ' + m.tag, text: plainText(m) };
+    var data = { title: 'MITNC · ' + str(share && share.tag), text: str(share && share.text) };
     try {
       return nav.share(data).then(function () { return 'shared'; }, function (err) {
         return err && err.name === 'AbortError' ? 'cancelled' : 'failed';
@@ -714,9 +716,15 @@
 
   function say(text) {
     if (!dom) return;
-    if (dom.status) dom.status.textContent = str(text);
+    /* 调用方自带提示条时只写它的，免得把别的模块的提示写到首屏 */
+    if (dom.extra) dom.extra.textContent = str(text);
+    else if (dom.status) dom.status.textContent = str(text);
     /* 弹窗开着时背景是 inert，状态也要在弹窗里说一遍 */
     if (dom.note && dom.dialog && dom.dialog.open) dom.note.textContent = str(text);
+  }
+
+  function bindStatus(ctx) {
+    if (dom) dom.extra = (ctx && ctx.statusEl) || null;
   }
 
   function restoreFocus() {
@@ -776,9 +784,11 @@
     body.appendChild(d.note);
     body.appendChild(d.actions);
     d.dialog.appendChild(body);
-    d.dialog.addEventListener('close', function () {
-      /* 关掉就放掉画布和 data URL，不留到下一次开弹窗 */
-      d.current = null;
+   d.dialog.addEventListener('close', function () {
+      /* 关掉之后马上又开了新的：别把新内容清掉 */
+      if (d.dialog.open) return;
+     /* 关掉就放掉画布和 data URL，不留到下一次开弹窗 */
+     d.current = null;
       d.media.textContent = '';
       d.note.textContent = '';
       restoreFocus();
@@ -832,8 +842,11 @@
     var act = b.getAttribute('data-share-act');
     if (act === 'download' && spec.pages) {
       saveAll(spec.pages, spec.name).then(function (ok) { say(ok ? S.imageSaved : S.imageManual); });
-    } else if (act === 'system' && spec.model) {
-      systemShare(spec.model).then(function (r) {
+    } else if (act === 'system' && (spec.systemText || spec.model)) {
+      systemShare({
+        tag: spec.systemTag || (spec.model && spec.model.tag),
+        text: spec.systemText || plainText(spec.model)
+      }).then(function (r) {
         if (r === 'shared') say(S.shared);
         else if (r === 'cancelled') say(S.cancelled);
         else say(S.shareFailed);
@@ -914,6 +927,7 @@
     var T = Tof(ctx);
     try {
       lastT = T;
+      bindStatus(ctx);
       var m = buildModel(T, ctx, { site: currentSite(), reviewApi: root.MITNC_REVIEW });
       if (!m.last) { say(str(T.share && T.share.status && T.share.status.unavailable)); return; }
       if (name === 'share-image') shareImage(m, ctx);
@@ -927,6 +941,64 @@
 
   function closeDialog() {
     if (dom && dom.dialog && dom.dialog.open) { try { dom.dialog.close(); } catch (e) { /* 已经关了 */ } }
+  }
+
+  /* ---------- 通用导出：别的模块自带内容模型，复用同一套排版、弹窗、复制和保存 ---------- */
+  /* 默认只预览：先看图，确认无误再点下载 */
+  function exportPoster(m, ctx) {
+    ctx = ctx || {};
+    var T = Tof(ctx);
+    var S = (T.share && T.share.status) || {}, D = (T.share && T.share.dialog) || {};
+    if (!ensureDom(ctx)) return Promise.resolve(false);
+    bindStatus(ctx);
+    say(str(ctx.working || S.working));
+    return fontsReady().then(function (fontOk) {
+      var lay = renderPoster(m);
+      if (!lay || !lay.pages.length || !lay.pages[0].canvas) throw new Error('render');
+      var doc = root.document;
+      /* 排不下就不出图：宁可只给文案，也不给一张裁掉末句或标签的图 */
+      if (lay.overflow) {
+        say(str(S.tooLong));
+        openText(ctx, str(ctx.textTitle || D.text), str(ctx.text || ''), str(S.tooLong));
+        return false;
+      }
+      var media = lay.pages.map(function (p) {
+        var img = doc.createElement('img');
+        img.className = 'share-img';
+        img.alt = str(ctx.imageAlt) || tpl(str(D.imageAlt), { title: str(m.title) });
+        img.src = p.canvas.toDataURL('image/png');
+        return img;
+      });
+      var name = str(ctx.name) || 'mitnc-card.png';
+      var actions = [actionButton(doc, 'download', str(D.download))];
+      if (canSystemShare() && ctx.text) actions.push(actionButton(doc, 'system', str(D.system)));
+      var hint = str(ctx.hint) ? str(ctx.hint) + ' ' + str(D.longPress) : str(D.longPress);
+      if (!fontOk) hint = str(D.fontFallback) + ' ' + hint;
+      if (lay.pages.length > 1) hint = tpl(str(D.pages), { n: lay.pages.length }) + ' ' + hint;
+      openDialog(ctx, {
+        title: str(ctx.title || D.image), media: media, hint: hint, actions: actions,
+        trigger: ctx.trigger, pages: lay.pages, name: name,
+        systemText: str(ctx.text || ''), systemTag: str(m.tag)
+      });
+      if (!ctx.autoDownload) return true;
+      return saveAll(lay.pages, name).then(function (ok) { say(ok ? S.imageSaved : S.imageManual); return ok; });
+    }).catch(function () { say(str(S.imageFailed)); return false; });
+  }
+
+  function exportText(text, ctx) {
+    ctx = ctx || {};
+    var T = Tof(ctx);
+    var S = (T.share && T.share.status) || {}, D = (T.share && T.share.dialog) || {};
+    if (!ensureDom(ctx)) return Promise.resolve(false);
+    bindStatus(ctx);
+    var body = str(text);
+    return writeClipboard(body).then(function () {
+      say(str(ctx.ok || S.textCopied));
+      return true;
+    }, function () {
+      openText(ctx, str(ctx.title || D.text), body, str(ctx.manual || D.manual));
+      return false;
+    });
   }
 
   function closeAll() {
@@ -969,6 +1041,8 @@
     fontsReady: fontsReady,
     init: init,
     handle: handle,
+    exportPoster: exportPoster,
+    exportText: exportText,
     closeDialog: closeDialog,
     closeAll: closeAll
   };

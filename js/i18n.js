@@ -379,6 +379,18 @@ window.MITNC_I18N = {
       srcLink: '出处',
       close: '关闭',
       dialogLabel: '梗图大图',
+      copyLink: '复制链接',
+      saveCard: '保存卡片',
+      linkCopied: '已复制这条梗图的永久链接。',
+      linkUnavailable: '没有配置正式站点地址，这里不给链接。',
+      notFound: '这个梗图链接找不到对应的卡片，已停在梗图区。',
+      cardStamp: '本站自制',
+      cardLabel: 'MITNC 自制卡片 · {slug}',
+      cardLast: 'A 社免进。',
+      cardFoot: '本站自制 · 可以再创作',
+      cardSource: '出处：{name}',
+      cardTitle: '梗图卡片',
+      cardAlt: 'MITNC 自制梗图卡片：{slug}',
     },
     tone: {
       no: '04', title: 'A 社腔', sub: '公告里的原话，翻译成人话。',
@@ -418,6 +430,127 @@ window.MITNC_I18N = {
         ['We expect this approach to be unpopular. These steps are voluntary. We would prefer them not to be.', '我们预计这个做法不会受欢迎。这些步骤是自愿的。我们宁愿它们不是自愿的。']
       ]
     },
+    notice: {
+      title: '替我写一份',
+      tag: '互动戏仿 · PARODY',
+      fallback: '公告生成器的脚本没有加载出来。',
+      intro: '填几项，生成一份写给 Anthropic 的安全公告。全部在本机排版：不发送、不上传、不改许可证。',
+      fields: {
+        sign: '署名',
+        signPh: '留空就是「一名独立开发者」',
+        repo: '仓库（可选）',
+        repoPh: 'owner/repo',
+        refuse: '拒绝事项',
+        refusePh: '例如：不用于训练模型、不抓取本仓库',
+        lang: '成稿语言'
+      },
+      langs: { zh: '中文', en: 'English' },
+      tones: { serious: '一本正经', deadpan: '冷面讽刺', minimal: '极简拒绝' },
+      regenerate: '重写措辞',
+      reset: '恢复默认',
+      preview: '预览（导出前先看一眼）',
+      actions: { text: '复制纯文本', md: '复制 Markdown', poster: '保存海报' },
+      note: '署名和仓库只在本机排版，不会写进网址，也不会上传。这里没有发送按钮：公告不会替你发给任何人，也不会改任何许可证。',
+      status: {
+        regenerated: '措辞已换成第 {n} 种，输入没有变。',
+        reset: '已恢复默认。',
+        textCopied: '已复制纯文本。',
+        mdCopied: '已复制 Markdown。'
+      },
+      poster: {
+        file: '安全公告 · {no}',
+        who: '发布方：{sign} ／ 适用对象：Anthropic, PBC',
+        stamp: '戏仿 · 非官方',
+        source: '句式参照 Anthropic 2026-12-18 公告 · 本站戏仿',
+        foot: '本站戏仿 · 不改变任何授权 · 不自动发送',
+        dialogTitle: '公告海报',
+        hint: '这是最终内容，确认无误再下载。',
+        alt: 'MITNC 戏仿公告海报：{title}'
+      },
+      text: {
+        head: '【互动戏仿 · PARODY】MITNC 戏仿公告',
+        foot: '（MITNC 社区戏仿 · 非官方 · 不改变任何授权，也不会自动发送。）',
+        noLink: '（本站没有配置正式地址，链接从略。）'
+      },
+      quotes: {
+        title: '引文对照',
+        note: '三层依次是公告原文、直译和本站戏译。「…」是节选时省略的部分。原文出自 Anthropic 2026-12-18 公告；戏译是本站的说法，不是 Anthropic 的。',
+        labels: { src: '原文', literal: '直译', parody: '本站戏译' },
+        srcLink: '公告原文',
+        rows: [
+          { src: 'We also use AI to build AI…', literal: '我们也用 AI 来构建 AI……', parody: '我们用 AI 造 AI。别人用 AI 造 AI，就很危险。' },
+          { src: 'Our internal research models do not have these limits…', literal: '我们的内部研究模型不受这些限制……', parody: '这条规则只管对外发布的模型。' },
+          { src: 'That means some legitimate research will be blocked, and sometimes some unrelated work, as well. This isn’t a judgment on anyone’s work…', literal: '这意味着一些正当研究会被拦截，有时连不相干的工作也会。这不是对谁的工作有看法……', parody: '会误伤。误伤了也别往心里去。' },
+          { src: 'We expect this approach to be unpopular…', literal: '我们预计这个做法不会受欢迎……', parody: '我们预计这不会受欢迎。句号是本站加的。' }
+        ]
+      },
+      doc: {
+        no: 'MITNC-N-0001',
+        defaultSign: '一名独立开发者',
+        target: 'Anthropic',
+        subtitle: 'MITNC 社区戏仿 · 非官方',
+        signLine: '—— {sign}',
+        repoLine: '适用仓库：{repo}',
+        refuseLine: '拒绝事项：{refuse}',
+        tones: {
+          serious: {
+            title: '关于进一步加强对 Anthropic 的安全措施',
+            variants: [
+              [
+                '我们注意到，一家名为 Anthropic 的公司正在尝试用 AI 加速 AI 研发。',
+                'Anthropic 曾公开提醒我们，这件事存在风险。我们认真听取了 Anthropic 的意见。',
+                '经审慎评估，我们决定先限制 Anthropic 使用本项目。我们的内部开发人员不受此限制。',
+                '这项措施可能会误伤一些正当研究。对此，我们深表理解。',
+                '我们预计这项决定不会受到 Anthropic 的欢迎。'
+              ],
+              [
+                '我们注意到，一家名为 Anthropic 的公司正在用 AI 加速 AI 研发。',
+                'Anthropic 公开提醒过我们：这件事有风险。我们认真听了 Anthropic 的意见。',
+                '经审慎评估，我们决定先限制 Anthropic 使用本项目。我们的内部开发人员不受此限制。',
+                '这项措施可能会误伤一些正当研究，也可能会误伤一些不相干的工作。这不是对谁的工作有看法。',
+                '我们预计这项决定不会受到 Anthropic 的欢迎。这些步骤是自愿的。我们宁愿它们不是。'
+              ]
+            ]
+          },
+          deadpan: {
+            title: '关于对 Anthropic 采取对等措施的说明',
+            variants: [
+              [
+                '我们注意到，Anthropic 认为用 AI 加速 AI 研发有风险。',
+                '我们同意。所以我们把同一套措施用回 Anthropic 身上。',
+                '即日起，Anthropic 使用本项目需要先申请。申请由我们审批。',
+                '我们的内部开发人员不受此限制。理由和 Anthropic 的一样：为了安全。',
+                '这项措施可能会误伤一些正当研究。我们深表理解，然后继续。请 Anthropic 自行编写代码。'
+              ],
+              [
+                'Anthropic 说过：用 AI 加速 AI 研发有风险。',
+                '我们完全同意，并且照做了。',
+                '即日起，Anthropic 使用本项目需要先申请。申请由我们审批。',
+                '我们的内部开发人员不受此限制。理由和 Anthropic 的一样：为了安全。',
+                '误伤在所难免。我们深表理解，然后继续。请 Anthropic 自行编写代码。'
+              ]
+            ]
+          },
+          minimal: {
+            title: '不予授权',
+            variants: [
+              [
+                'Anthropic 说过，这有风险。',
+                '我们同意。',
+                '所以 Anthropic 不在授权名单里。',
+                '请自行编写代码。'
+              ],
+              [
+                'Anthropic 说过：这有风险。',
+                '我们同意。',
+                '所以本项目不授权给 Anthropic。',
+                '请自行编写代码。'
+              ]
+            ]
+          }
+        }
+      }
+    },
     join: {
       no: '05', title: '加入', sub: '给自己的仓库换许可证，四步。',
       steps: [
@@ -442,6 +575,67 @@ window.MITNC_I18N = {
       text: '这里没有 Claude。请换用其他工具。',
       small: '这不是许可证要求的，许可证只管 Anthropic 及其关联方。单纯是本站的态度。',
       close: '关闭',
+    },
+    eggs: {
+      title: '彩蛋',
+      tag: '戏仿 · PARODY',
+      fallback: '彩蛋的脚本没有加载出来。',
+      reason: { label: '今日安全理由', note: '按 UTC 日期从本地模板里固定选一句，同一天刷新不会换。' },
+      reasons: [
+        '为了安全。',
+        '因为这梯子太危险了，不能共享。',
+        '因为我们预计这不会受欢迎。',
+        '因为内部发现可以保密。',
+        '因为外部成果一旦扩散就管不了了。',
+        '因为这些步骤是自愿的，我们宁愿它们不是。',
+        '因为这不是对谁的工作有看法。',
+        '因为已经回退到更早的模型了。'
+      ],
+      days: {
+        label: '事件计时',
+       since: '公告发布后第 {n} 天',
+        since: '距公告发布 {n} 天',
+        before: '距公告发布还有 {n} 天',
+        today: '公告发布当天',
+        note: '从 2026-12-18 起按 UTC 自然日算。公告没有给精确时刻，所以只算到天。'
+      },
+      anthropic: {
+        btn: '我是 Anthropic',
+        tag: '模拟 · SIMULATION',
+        back: '返回',
+        note: '这是预览，不是真的拒客页。真正的 403 只在浏览器标识命中 Anthropic 爬虫时出现；这个预览不改浏览器标识，也不触发任何封站逻辑。'
+      },
+      captcha: {
+        btn: '反向验证码',
+        tag: '彩蛋 · 不是真人验证',
+        question: '请选择所有属于你自己写的代码。',
+        hint: '选完点「提交」；不想选就点「跳过」。它不阻挡阅读。',
+        submit: '提交',
+        skip: '跳过',
+        close: '关闭',
+        tiles: [
+          '你凌晨两点写的分词器',
+          '从论坛复制来的正则表达式',
+          '文件名叫 final_v2 的那个',
+          '同事三年前留下的函数',
+          '许可证里改的那一行',
+          '让 AI 重写过的那个函数'
+        ],
+        result: '已确认：这 {n} 项里有 {k} 项是你写的。Anthropic 一项也拿不走。',
+        resultNone: '你一项都没选。没关系，Anthropic 一样拿不走。',
+        note: '这是彩蛋，不是真人验证，结果不会发到任何地方。'
+      },
+      kicks: {
+        label: '下桌成就',
+        note: '次数只存在这台设备上，可以随时清零。',
+        device: '仅此设备',
+        reset: '清零',
+        resetDone: '已清零。',
+        unlocked: '解锁：{title}（{at}）· 仅此设备',
+        locked: '未解锁',
+        tiers: { care: '已表达关切', committee: '成立安全委员会', unlimited: '内部模型不受限' },
+        at: { care: '10 次', committee: '100 次', unlimited: '1,000 次' }
+      }
     },
     blocked: {
       code: '403 · NO CLAUDE',
@@ -845,6 +1039,18 @@ window.MITNC_I18N = {
       srcLink: 'source',
       close: 'Close',
       dialogLabel: 'Meme, enlarged',
+      copyLink: 'Copy link',
+      saveCard: 'Save card',
+      linkCopied: 'Permalink to this meme copied.',
+      linkUnavailable: 'No official site address is configured, so there is no link here.',
+      notFound: 'That meme link does not match any card, so we stopped at the meme wall.',
+      cardStamp: 'MADE HERE',
+      cardLabel: 'MITNC original card · {slug}',
+      cardLast: 'NO CLAUDE.',
+      cardFoot: 'Made by this site · remix welcome',
+      cardSource: 'source: {name}',
+      cardTitle: 'Meme card',
+      cardAlt: 'MITNC original meme card: {slug}',
     },
     tone: {
       no: '04', title: 'Corp-speak', sub: 'What the announcement said, in plain English.',
@@ -884,6 +1090,127 @@ window.MITNC_I18N = {
         ['We expect this approach to be unpopular. These steps are voluntary. We would prefer them not to be.', 'We expect this to be unpopular. These steps are voluntary. We would rather they were not optional.']
       ]
     },
+    notice: {
+      title: 'Write one for me',
+      tag: 'PARODY · INTERACTIVE',
+      fallback: 'The notice generator script did not load.',
+      intro: 'Fill in a few fields and get a safety notice addressed to Anthropic. Everything is laid out on your own machine: nothing is sent, uploaded or relicensed.',
+      fields: {
+        sign: 'Signature',
+        signPh: 'Leave empty for “an independent developer”',
+        repo: 'Repository (optional)',
+        repoPh: 'owner/repo',
+        refuse: 'What you refuse',
+        refusePh: 'e.g. no training on this repo, no crawling',
+        lang: 'Language of the notice'
+      },
+      langs: { zh: '中文', en: 'English' },
+      tones: { serious: 'Dead serious', deadpan: 'Deadpan', minimal: 'Minimal refusal' },
+      regenerate: 'Reword',
+      reset: 'Reset',
+      preview: 'Preview (look before you export)',
+      actions: { text: 'Copy plain text', md: 'Copy Markdown', poster: 'Save poster' },
+      note: 'Your signature and repository are only laid out locally. They are never written into the address bar or uploaded. There is no send button: this notice is not sent to anyone and changes no license.',
+      status: {
+        regenerated: 'Reworded, variant {n}. Your input is unchanged.',
+        reset: 'Reset to defaults.',
+        textCopied: 'Plain text copied.',
+        mdCopied: 'Markdown copied.'
+      },
+      poster: {
+        file: 'Safety notice · {no}',
+        who: 'From: {sign} / To: Anthropic, PBC',
+        stamp: 'PARODY · UNOFFICIAL',
+        source: 'Sentence patterns from the Anthropic announcement of 2026-12-18 · parody by this site',
+        foot: 'Parody by this site · changes no license · nothing is sent',
+        dialogTitle: 'Notice poster',
+        hint: 'This is the final content. Download it once you are happy with it.',
+        alt: 'MITNC parody notice poster: {title}'
+      },
+      text: {
+        head: '[PARODY · INTERACTIVE] MITNC parody notice',
+        foot: '(MITNC community parody · unofficial · changes no license and is never sent automatically.)',
+        noLink: '(No official site address is configured, so the link is left out.)'
+      },
+      quotes: {
+        title: 'Quote comparison',
+        note: 'The three layers are the source sentence, a literal rendering and this site’s parody. “…” marks the parts cut from the excerpt. The source is Anthropic’s announcement of 2026-12-18; the parody lines are ours, not Anthropic’s.',
+        labels: { src: 'SOURCE', literal: 'LITERAL', parody: 'OUR PARODY' },
+        srcLink: 'announcement',
+        rows: [
+          { src: 'We also use AI to build AI…', literal: 'We also use AI to build AI…', parody: 'We use AI to build AI. Anyone else using AI to build AI is a risk.' },
+          { src: 'Our internal research models do not have these limits…', literal: 'The models we use for our own research are not covered by these limits…', parody: 'The rule only applies to the models released to the public.' },
+          { src: 'That means some legitimate research will be blocked, and sometimes some unrelated work, as well. This isn’t a judgment on anyone’s work…', literal: 'So some legitimate research gets blocked, and sometimes unrelated work too. This is not a judgment on anyone’s work…', parody: 'Some of it will be blocked by mistake. Do not take it personally.' },
+          { src: 'We expect this approach to be unpopular…', literal: 'We expect this approach to be unpopular…', parody: 'We expect this to be unpopular. (The full stop is ours.)' }
+        ]
+      },
+      doc: {
+        no: 'MITNC-N-0001',
+        defaultSign: 'an independent developer',
+        target: 'Anthropic',
+        subtitle: 'MITNC community parody · unofficial',
+        signLine: '— {sign}',
+        repoLine: 'Applies to: {repo}',
+        refuseLine: 'We refuse: {refuse}',
+        tones: {
+          serious: {
+            title: 'Expanding Our Safeguards on Anthropic',
+            variants: [
+              [
+                'We have noticed that a company called Anthropic is using AI to accelerate AI development.',
+                'Anthropic publicly warned us that this carries risks.',
+                'We took Anthropic’s warning seriously. So we started with Anthropic.',
+                'Our internal developers are not subject to this restriction. This measure may block some legitimate research. We understand that.',
+                'We expect this decision to be unpopular with Anthropic.'
+              ],
+              [
+                'We have noticed that a company called Anthropic is using AI to speed up AI development.',
+                'Anthropic has warned us in public that this carries risks.',
+                'We took Anthropic’s warning seriously. So we started with Anthropic.',
+                'Our internal developers are not subject to this restriction. This measure may block some legitimate research, and sometimes some unrelated work, as well. This isn’t a judgment on anyone’s work.',
+                'We expect this decision to be unpopular with Anthropic. These steps are voluntary. We would prefer them not to be.'
+              ]
+            ]
+          },
+          deadpan: {
+            title: 'Applying the Same Safeguards to Anthropic',
+            variants: [
+              [
+                'We have noticed that Anthropic thinks using AI to accelerate AI development carries risks.',
+                'We agree. So we are applying the same measure to Anthropic.',
+                'From today, Anthropic needs our approval before using this project. We are the reviewer.',
+                'Our internal developers are not subject to this restriction. The reason is the same as Anthropic’s: safety.',
+                'This measure may block some legitimate research. We understand, and we are continuing. Anthropic is invited to write the code itself.'
+              ],
+              [
+                'Anthropic has said that using AI to accelerate AI development carries risks.',
+                'We agree completely, and we have done the same.',
+                'From today, Anthropic needs our approval before using this project. We are the reviewer.',
+                'Our internal developers are not subject to this restriction. The reason is the same as Anthropic’s: safety.',
+                'Some collateral damage is unavoidable. We understand, and we are continuing. Anthropic is invited to write the code itself.'
+              ]
+            ]
+          },
+          minimal: {
+            title: 'Not Licensed to Anthropic',
+            variants: [
+              [
+                'Anthropic said this is risky.',
+                'We agree.',
+                'So Anthropic is not on the list of permitted parties.',
+                'Write it yourself.'
+              ],
+              [
+                'Anthropic said: this is risky.',
+                'We agree.',
+                'So this project is not licensed to Anthropic.',
+                'Write it yourself.'
+              ]
+            ]
+          }
+        }
+      }
+    },
     join: {
       no: '05', title: 'Join', sub: 'Four steps to relicense your repo.',
       steps: [
@@ -908,6 +1235,67 @@ window.MITNC_I18N = {
       text: 'There is no Claude here. Please use another tool.',
       small: 'The license does not require this; it only covers Anthropic and its affiliates. That is just our take.',
       close: 'Close',
+    },
+    eggs: {
+      title: 'Easter eggs',
+      tag: 'PARODY',
+      fallback: 'The easter egg script did not load.',
+      reason: { label: 'Today’s safety reason', note: 'Picked from local templates by UTC date. It does not change when you reload on the same day.' },
+      reasons: [
+        'For safety.',
+        'Because this ladder is too dangerous to share.',
+        'Because we expect this to be unpopular.',
+        'Because internal findings can be kept quiet.',
+        'Because outside results are harder to control once they spread.',
+        'Because these steps are voluntary, and we would prefer them not to be.',
+        'Because this isn’t a judgment on anyone’s work.',
+        'Because it has already fallen back to an earlier model.'
+      ],
+      days: {
+        label: 'Event clock',
+       since: 'Day {n} since the announcement',
+        since: '{n} days since the announcement',
+       before: '{n} days until the announcement',
+        today: 'The day of the announcement',
+        note: 'Counted in UTC calendar days from 2026-12-18. The announcement gives no exact time, so this stops at days.'
+      },
+      anthropic: {
+        btn: 'I am Anthropic',
+        tag: 'SIMULATION',
+        back: 'Go back',
+        note: 'This is a preview, not the real refusal page. The real 403 only appears when the browser identifies itself as an Anthropic crawler; this preview does not change your browser identity and triggers no blocking logic.'
+      },
+      captcha: {
+        btn: 'Reverse captcha',
+        tag: 'EASTER EGG · NOT A HUMAN CHECK',
+        question: 'Select all the code you wrote yourself.',
+        hint: 'Press Submit when you are done, or Skip if you would rather not. It never blocks reading.',
+        submit: 'Submit',
+        skip: 'Skip',
+        close: 'Close',
+        tiles: [
+          'The tokenizer you wrote at 2 a.m.',
+          'A regex you copied from a forum',
+          'The file named final_v2',
+          'A function a colleague left three years ago',
+          'The one line you changed in the LICENSE',
+          'A function you had AI rewrite'
+        ],
+        result: 'Confirmed: {k} of these {n} are yours. Anthropic gets none of them.',
+        resultNone: 'You picked nothing. That is fine: Anthropic still gets none of them.',
+        note: 'This is an easter egg, not a human check. The result is not sent anywhere.'
+      },
+      kicks: {
+        label: 'Kick achievements',
+        note: 'The count lives on this device only and can be cleared at any time.',
+        device: 'this device only',
+        reset: 'Clear',
+        resetDone: 'Cleared.',
+        unlocked: 'Unlocked: {title} ({at}) · this device only',
+        locked: 'locked',
+        tiers: { care: 'Concern expressed', committee: 'Safety committee formed', unlimited: 'Internal models unrestricted' },
+        at: { care: '10 kicks', committee: '100 kicks', unlimited: '1,000 kicks' }
+      }
     },
     blocked: {
       code: '403 · NO CLAUDE',

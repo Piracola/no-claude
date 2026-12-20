@@ -1,0 +1,88 @@
+/* ---------- 梗图永久链接与小彩蛋：A5 ---------- */
+.meme-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.meme-act {
+  min-height: 44px; min-width: 44px; padding: 6px 12px;
+  border: 2px solid var(--ink); background: transparent;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.meme-act:hover { background: var(--ink); color: var(--paper); }
+.meme.is-target { outline: 3px solid var(--red); outline-offset: 3px; }
+.meme-body:focus { outline: 3px solid var(--red); outline-offset: -3px; }
+#memeNote:empty { display: none; }
+.lightbox .meme-act { margin-top: 10px; }
+
+.kick-ach { margin-top: 10px; min-height: 1.4em; font-size: 13px; color: var(--red-text); font-weight: 700; }
+.kick-ach:empty { margin: 0; min-height: 0; }
+
+.eggs { margin-top: 32px; border: 2px solid var(--ink); }
+.eggs-fallback { padding: 20px; color: var(--dim); }
+.eggs-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 20px; background: var(--ink); color: var(--paper);
+}
+.eggs-title { font-family: var(--display); font-weight: 900; font-size: 20px; letter-spacing: 0.04em; }
+.eggs-head .bench-tag { color: var(--red-on-ink); }
+.egg-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; padding: 14px 20px 0; }
+.egg-k { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.egg-v { font-weight: 700; overflow-wrap: anywhere; }
+.egg-meta { font-family: var(--mono); font-size: 12px; color: var(--dim); }
+.egg-note { padding: 4px 20px 0; font-size: 13px; color: var(--dim); }
+.eggs-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px 20px; }
+.egg-btn {
+  min-height: 44px; min-width: 44px; padding: 8px 16px;
+  border: 2px solid var(--ink); background: transparent;
+  font-family: var(--display); font-weight: 900; font-size: 15px; letter-spacing: 0.04em;
+}
+.egg-btn:hover { background: var(--ink); color: var(--paper); }
+.egg-btn.primary { background: var(--red-text); border-color: var(--red-text); color: var(--paper); }
+.egg-btn.primary:hover { background: var(--ink); border-color: var(--ink); }
+
+.eggs-kicks { border-top: 2px solid var(--ink); padding-bottom: 16px; }
+.eggs-kicks .egg-btn { margin: 14px 20px 0; }
+.kick-tiers { list-style: none; padding: 12px 20px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.kick-tier {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  padding: 10px 12px; border: 2px solid var(--ink); color: var(--dim);
+}
+.kick-tier.on { color: var(--ink); border-color: var(--red-text); }
+.kick-tier-name { font-weight: 700; overflow-wrap: anywhere; }
+.kick-tier-at, .kick-tier-state { font-family: var(--mono); font-size: 12px; letter-spacing: 0.04em; }
+.kick-tier.on .kick-tier-state { color: var(--red-text); font-weight: 700; }
+.egg-status { padding: 10px 20px 0; min-height: 1.4em; font-size: 13px; color: var(--dim); }
+.egg-status:empty { padding: 0; min-height: 0; }
+
+/* 弹窗：403 预览和反向验证码 */
+.egg-dialog { border: 2px solid var(--ink); background: var(--paper); color: var(--ink); padding: 0; max-width: 94vw; max-height: 92vh; }
+.egg-dialog::backdrop { background: rgba(10, 10, 10, 0.82); }
+.egg-dialog form { display: flex; justify-content: flex-end; border-bottom: 2px solid var(--ink); }
+.egg-anthropic .blocked-inner { border: 0; max-width: 40em; }
+.egg-sim { font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--red-text); }
+.blocked-p { margin-top: 12px; }
+.egg-anthropic .blocked-small { white-space: pre-line; }
+.egg-sim-note { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--ink); font-size: 13px; color: var(--dim); }
+.egg-back { margin-top: 18px; }
+
+.captcha-body { padding: 16px 20px 20px; max-width: 46em; overflow: auto; }
+.captcha-q { margin-top: 10px; font-family: var(--display); font-weight: 900; font-size: clamp(1.3rem, 2.4vw, 1.8rem); line-height: 1.2; }
+.captcha-hint { margin-top: 8px; font-size: 14px; color: var(--dim); }
+.captcha-grid { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.captcha-tile {
+  min-height: 56px; padding: 10px 12px; text-align: left;
+  border: 2px solid var(--ink); background: #FFFFFF;
+}
+.captcha-tile:hover { background: var(--ink); color: var(--paper); }
+.captcha-tile[aria-pressed="true"] { background: var(--red-text); border-color: var(--red-text); color: var(--paper); }
+.captcha-actions { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; }
+.captcha-result { margin-top: 14px; min-height: 1.4em; font-weight: 700; }
+.captcha-result:empty { margin: 0; min-height: 0; }
+.captcha-body .egg-note { padding: 12px 0 0; }
+
+@media (max-width: 860px) {
+  .kick-tiers { grid-template-columns: 1fr; }
+  .captcha-grid { grid-template-columns: 1fr; }
+}
+
+@media print {
+  .eggs-actions, .eggs-kicks .egg-btn, .egg-status, .meme-acts, .kick-ach, .egg-dialog { display: none !important; }
+  .kick-tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
