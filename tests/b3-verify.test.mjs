@@ -64,7 +64,7 @@ const SNAP = {
     { n: 'c/three', o: 'c', ot: 'User', v: null, p: '2026-12-18T00:00:00Z' }
   ]
 };
-const emptyRegister = serializeRegister({ schema: REGISTER_SCHEMA, methodVersion: evidence.METHOD_VERSION, generatedAt: null, records: {} });
+const emptyRegister = serializeRegister({ schema: REGISTER_SCHEMA, methodVersion: evidence.METHOD_VERSION, generatedAt: null, baselineAt: null, records: {}, firstSeen: {} });
 function freshFiles(extra) {
   return Object.assign({
     [SNAPSHOT_FILE]: serializeSnapshot(SNAP),
@@ -76,11 +76,13 @@ const runAt = (io, fetchImpl, opts) => run(Object.assign({ io, fetchImpl, now: (
 
 /* ---------- 数据文件 ---------- */
 test('核验记录文件：读写一致，空记录和已有记录都通过校验', () => {
-  const reg = { schema: REGISTER_SCHEMA, methodVersion: 'b3-1', generatedAt: NOW, records: { 'name:a/one': { n: 'a/one', status: 'template', type: 'MITNC' } } };
+  const reg = { schema: REGISTER_SCHEMA, methodVersion: 'b3-1', generatedAt: NOW, baselineAt: null, records: { 'name:a/one': { n: 'a/one', status: 'template', type: 'MITNC' } }, firstSeen: { 'name:a/one': { at: NOW, kind: 'baseline' } } };
   const text = serializeRegister(reg);
   assert.deepEqual(parseRegister(text), reg);
   assert.deepEqual(validateRegister(parseRegister(text)), []);
-  assert.equal(serializeRegister({ schema: 1, methodVersion: 'b3-1', generatedAt: null, records: {} }), emptyRegister);
+  /* 缺省字段按空值写出来：老文件没有 baselineAt 和 firstSeen 也照样能读 */
+  assert.equal(serializeRegister({ schema: 1, methodVersion: evidence.METHOD_VERSION, generatedAt: null, records: {} }), emptyRegister);
+  assert.deepEqual(validateRegister({ schema: 1, methodVersion: 'b3-1', generatedAt: null, records: {} }), []);
   assert.ok(text.split('\n').length > 6, '一条记录一行，方便看差异');
   assert.throws(() => parseRegister('window.MITNC_VERIFICATION = [1];'), /格式/);
 });
@@ -261,8 +263,16 @@ test('跑一轮：按顺序核验，每核验一个保存一次进度，不碰�
   assert.equal(reg.records['name:a/one'].commit, SHA_A);
   assert.equal(reg.records['name:b/two'].status, 'failed');
   assert.equal(reg.records['name:b/two'].reason, 'no-license-file');
-  assert.equal(reg.records['name:c/three'].status, 'clause');
-  assert.equal(reg.records['name:c/three'].type, 'variant');
+  /* ApacheNC 样本在批次 08 登记了模板：落到 ApacheNC，不再是「其他变体」 */
+  assert.equal(reg.records['name:c/three'].status, 'template');
+  assert.equal(reg.records['name:c/three'].type, 'ApacheNC');
+  assert.equal(reg.records['name:c/three'].templateId, 'ApacheNC-1.0');
+  assert.equal(reg.records['name:c/three'].templateVersion, '1.0');
+  assert.equal(reg.records['name:c/three'].methodVersion, evidence.METHOD_VERSION);
+  assert.equal(reg.records['name:a/one'].templateVersion, '1.0');
+  /* 第一次见到就记下首次发现时间；登记簿还没做过基线导入，所以算基线导入 */
+  assert.deepEqual(reg.firstSeen['name:a/one'], { at: NOW, kind: 'baseline' });
+  assert.equal(reg.baselineAt, null);
   assert.deepEqual(validateRegister(reg), []);
   /* 进度：每个仓库一次写入（临时文件 + 替换） */
   assert.equal(io.writes.filter((p) => p === REGISTER_FILE + '.tmp').length, 3);

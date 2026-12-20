@@ -378,7 +378,7 @@ window.MITNC_I18N = {
         shareDone: '已复制筛选链接：', shareManual: '复制失败，请手动复制：', shareNone: '没有配置正式站点地址，生成不了筛选链接。',
         shareShow: '筛选链接：',
         justFound: '刚刚发现', randomVisit: '随机拜访',
-        countsNote: '筛选计数按本页名单统计（快照加本次打开合并进来的条目），不是首屏的抽查分母。已登记的模板只有 MITNC-1.0；ApacheNC、AGPLNC 的模板还没登记，所以这两种类型暂时不会有条目。'
+        countsNote: '筛选计数按本页名单统计（快照加本次打开合并进来的条目），不是首屏的抽查分母。已登记的模板有 MITNC-1.0、ApacheNC-1.0、AGPLNC-1.0 三种；只有逐个文件完整匹配某个模板才落到具体类型，多许可证仓库另见「NO CLAUDE 相关项目」。'
       },
       view: {
         foundLive: '只看有首次发现时间的条目，不看星标。本次打开新合并进来 {n} 个。',
@@ -388,6 +388,7 @@ window.MITNC_I18N = {
         visitNone: '本次筛选里没有已确认存在排除条款的项目。旧规则的关键词命中不算已确认，要等文件核验。'
       },
       card: { evidence: '查看依据', found: '首次发现 {t}', baseline: '基线导入' },
+      card: { evidence: '查看依据', found: '首次发现 {t}', baseline: '基线导入', noStars: '星标未记录' },
       ev: {
         title: '依据 · {name}', close: '关闭',
         note: '这里只描述文件文本，不下法律结论。',
@@ -403,6 +404,18 @@ window.MITNC_I18N = {
         events: '三个事件',
         firstSeen: '首次发现', lastPush: '最近推送', adopted: '首次采用', adoptedNone: '没有换证提交证据，不显示',
         fix: '纠错入口', fixNote: '会打开 GitHub Issue，填好的内容会公开，提交后由人工核对。',
+        template: '模板', templateVersion: '版本 {v}', templateSource: '模板来源',
+        driftLabel: '版本说明',
+        drift: '模板或规则升级过：这条记录按当时的版本（规则 {v}，模板 {tv}）解释，等复查通过才会换成新版本（规则 {cv}）。',
+        effectiveNote: '最近一次检查没有完成（{reason}），下面显示的是上一次有效结论。',
+        reviewEntry: '提交人工复核', reviewEntryNote: '会打开 GitHub Issue，内容已填好并会公开；只有你自己点提交才会发出。',
+        history: '结论变更记录',
+        reviewIssue: {
+          title: '人工复核：{name}',
+          body: '仓库：{name}\n文件：{file}（提交 {commit}）\n当前记录：{status} / {type}\n规则版本：{v}\n缺少的关键条款：{missing}\n标记：{flags}\n与模板的差异：{diff}\n已登记模板：{templates}\n\n需要人工核对的地方：\n\n来源 URL：\n',
+          diff: '模板 {template}：缺少 {missing} 行，多出 {extra} 行',
+          none: '无'
+        },
         rules: {
           template: '规则 {v}：同一提交 {commit} 下的根目录 {file}，归一化后与已登记模板 {template} 的规范文本一致（换行、空白和版权行允许不同）。',
           clause: '规则 {v}：同一提交 {commit} 下的根目录 {file}，文本里有排除条款（定义了排除方并写明不授予权利），但与已登记模板的规范文本不一致。',
@@ -472,6 +485,26 @@ window.MITNC_I18N = {
         rounds: '独立核验 {n} 轮',
         none: '还没有两轮以上带核验时间的独立核验历史，所以只画主线。'
       }
+    },
+    noclude: {
+      no: '02++', title: 'NO CLAUDE 相关项目', sub: '按仓库去重。不同查询口径的命中数不能相加。',
+      fallback: '这个视图的脚本没有加载出来。名单和趋势不受影响。',
+      found: '本站已发现 {n} 个项目',
+      foundNote: '这是按仓库去重后的总数。不同查询口径的命中数不能相加，所以每个口径单独列；数据不足时只说到「本站已发现」。',
+      channels: '发现口径',
+      channel: {
+        name: '口径', query: '查询', version: '第 {v} 版', at: '最近一次运行', count: '命中仓库', total: '接口报告总数',
+        uncovered: '未覆盖范围', uncoveredN: '{n} 个区间没取到', uncoveredNone: '没有未覆盖范围',
+        incomplete: '接口报告结果不完整', never: '还没有其他口径运行过。',
+        snapshot: '本站快照（旧查询）',
+        kind: { 'readme-query': 'README 查询', 'self-nomination': '作者自荐', manual: '人工补录' }
+      },
+      typesLabel: '按许可证类型筛选',
+      typeNote: '只有逐个文件完整匹配已登记模板才落到具体类型；多许可证仓库会在多个类型里出现。',
+      all: '全部',
+      count: '显示 {a} / {b}',
+      more: '再加载 {n} 个',
+      empty: '这个筛选下没有项目。'
     },
     memes: {
       no: '03', title: '梗图',
@@ -1140,7 +1173,7 @@ window.MITNC_I18N = {
         shareDone: 'Filter link copied: ', shareManual: 'Copy failed. Copy it by hand: ', shareNone: 'No public site address is configured, so no filter link can be built.',
         shareShow: 'Filter link: ',
         justFound: 'Just discovered', randomVisit: 'Random visit',
-        countsNote: 'Filter counts cover the list on this page (the snapshot plus repos merged in when you opened the page), not the sampling denominator in the hero. The only registered template is MITNC-1.0; ApacheNC and AGPLNC templates are not registered yet, so those two types have no entries for now.'
+        countsNote: 'Filter counts cover the list on this page (the snapshot plus repos merged in when you opened the page), not the sampling denominator in the hero. Three templates are registered: MITNC-1.0, ApacheNC-1.0 and AGPLNC-1.0. A concrete type is shown only when a file matches one of them in full; repos with several licenses are listed under “NO CLAUDE related projects”.'
       },
       view: {
         foundLive: 'Only entries with a first-seen time, regardless of stars. {n} merged in when you opened the page.',
@@ -1150,6 +1183,7 @@ window.MITNC_I18N = {
         visitNone: 'Nothing in the current filter is confirmed to contain an exclusion clause. A keyword hit under the old rule is not a confirmation; it waits for file verification.'
       },
       card: { evidence: 'Show evidence', found: 'first seen {t}', baseline: 'baseline import' },
+      card: { evidence: 'Show evidence', found: 'first seen {t}', baseline: 'baseline import', noStars: 'stars not recorded' },
       ev: {
         title: 'Evidence · {name}', close: 'Close',
         note: 'This describes the file text only. It is not a legal conclusion.',
@@ -1165,6 +1199,18 @@ window.MITNC_I18N = {
         events: 'Three events',
         firstSeen: 'First seen', lastPush: 'Last push', adopted: 'First adoption', adoptedNone: 'no relicensing commit evidence, so not shown',
         fix: 'Report a correction', fixNote: 'Opens a GitHub issue. The prefilled text will be public, and a person checks it before anything changes.',
+        template: 'Template', templateVersion: 'version {v}', templateSource: 'template source',
+        driftLabel: 'Version note',
+        drift: 'The template or the rules were updated: this record is read with the versions it was checked under (rules {v}, template {tv}) and moves to the new version (rules {cv}) only after a recheck.',
+        effectiveNote: 'The latest check did not complete ({reason}); the last valid conclusion is shown below.',
+        reviewEntry: 'Request manual review', reviewEntryNote: 'Opens a GitHub issue with the text prefilled. It will be public, and nothing is sent until you submit it yourself.',
+        history: 'Conclusion history',
+        reviewIssue: {
+          title: 'Manual review: {name}',
+          body: 'Repo: {name}\nFile: {file} (commit {commit})\nCurrent record: {status} / {type}\nRule version: {v}\nKey clauses missing: {missing}\nFlags: {flags}\nDifferences from the template: {diff}\nRegistered templates: {templates}\n\nWhat needs a human check:\n\nSource URL:\n',
+          diff: 'template {template}: {missing} lines missing, {extra} lines added',
+          none: 'none'
+        },
         rules: {
           template: 'Rule {v}: {file} in the repo root at commit {commit}, after normalization, equals the canonical text of the registered template {template} (line breaks, whitespace and the copyright line may differ).',
           clause: 'Rule {v}: {file} in the repo root at commit {commit} contains an exclusion clause (it defines the excluded party and withholds rights), but it is not identical to the canonical text of a registered template.',
@@ -1234,6 +1280,26 @@ window.MITNC_I18N = {
         rounds: '{n} independent verification rounds',
         none: 'There is no independent verification history with at least two rounds and check times, so only the main line is drawn.'
       }
+    },
+    noclude: {
+      no: '02++', title: 'NO CLAUDE related projects', sub: 'Deduplicated by repo. Hit counts from different queries cannot be added up.',
+      fallback: 'The script for this view did not load. The list and the trend are unaffected.',
+      found: 'This site has found {n} projects',
+      foundNote: 'This is the total after deduplicating by repo. Hit counts from different queries cannot be added up, so each query is listed on its own; when the data is thin this page only says “this site has found”.',
+      channels: 'Discovery queries',
+      channel: {
+        name: 'Query', query: 'Query text', version: 'version {v}', at: 'Last run', count: 'Repos hit', total: 'Total reported by the API',
+        uncovered: 'Uncovered range', uncoveredN: '{n} ranges not fetched', uncoveredNone: 'nothing uncovered',
+        incomplete: 'the API reported incomplete results', never: 'No other query has run yet.',
+        snapshot: 'Snapshot (old query)',
+        kind: { 'readme-query': 'README query', 'self-nomination': 'Author nomination', manual: 'Manual entry' }
+      },
+      typesLabel: 'Filter by license type',
+      typeNote: 'A concrete type is shown only when a file matches a registered template in full; repos with several licenses show up under each type.',
+      all: 'All',
+      count: 'Showing {a} / {b}',
+      more: 'Load {n} more',
+      empty: 'No projects under this filter.'
     },
     memes: {
       no: '03', title: 'Memes',

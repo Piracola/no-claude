@@ -1,0 +1,55 @@
+/* 「NO CLAUDE 相关项目」视图，以及依据弹窗里新增的模板版本、人工复核入口和结论历史。
+   配色和字体沿用 style.css 的变量。 */
+
+.noclude-fallback {
+  margin-top: 32px; padding: 24px 20px; border: 2px solid var(--ink);
+  font-family: var(--mono); font-size: 14px;
+}
+
+/* ---------- 总数与口径 ---------- */
+.nc-found {
+  margin-top: 32px; font-family: var(--display); font-weight: 900;
+  font-size: clamp(1.6rem, 3.2vw, 2.6rem); line-height: 1.05;
+}
+.nc-found b { color: var(--red); }
+.nc-note { margin-top: 12px; }
+.nc-sub {
+  margin-top: 28px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--dim);
+}
+.nc-table-wrap { margin-top: 12px; overflow-x: auto; border: 2px solid var(--ink); }
+.nc-channels { width: 100%; border-collapse: collapse; font-size: 14px; }
+.nc-channels caption { text-align: left; padding: 8px 12px; }
+.nc-channels th, .nc-channels td {
+  text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--ink); vertical-align: top;
+}
+.nc-channels thead th {
+  border-bottom: 2px solid var(--ink); font-family: var(--mono); font-size: 12px;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); white-space: nowrap;
+}
+.nc-channels tbody tr:last-child th, .nc-channels tbody tr:last-child td { border-bottom: 0; }
+.nc-channels code { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.nc-dim { display: block; margin-top: 2px; font-size: 12px; color: var(--dim); }
+
+/* ---------- 类型筛选与卡片墙 ---------- */
+.nc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 32px; }
+.nc-types { display: flex; flex-wrap: wrap; border: 2px solid var(--ink); }
+.nc-type {
+  border: 0; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); background: transparent;
+  padding: 9px 14px; min-height: 44px; font-family: var(--mono); font-size: 13px;
+}
+.nc-type:hover { background: var(--ink); color: var(--paper); }
+.nc-type[aria-pressed="true"] { background: var(--red-text); color: var(--paper); }
+.nc-controls .count { font-family: var(--mono); font-size: 13px; color: var(--dim); }
+.nc-empty {
+  grid-column: 1 / -1; padding: 32px 20px; text-align: center;
+  font-family: var(--mono); font-size: 14px; color: var(--dim);
+}
+
+/* ---------- 依据弹窗：版本说明、人工复核入口、结论历史 ---------- */
+.ev-effective { border-left: 3px solid var(--red); padding-left: 12px; }
+.ev-drift { display: block; color: var(--red-text); }
+.ev-review-entry { margin-top: 16px; padding: 12px 14px; border: 2px solid var(--ink); }
+.ev-review-link { font-weight: 700; }
+.ev-history { margin: 8px 0 0; padding-left: 20px; font-family: var(--mono); font-size: 13px; }
+.ev-history li { padding: 4px 0; border-bottom: 1px solid var(--ink); }

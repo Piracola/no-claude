@@ -12,9 +12,13 @@
   var TYPES = ['MITNC', 'ApacheNC', 'AGPLNC', 'variant', 'unknown'];
   var CONCRETE_TYPES = ['MITNC', 'ApacheNC', 'AGPLNC'];
   var SORTS = ['stars', 'recent', 'fewest', 'found'];
-  var METHOD_VERSION = 'b3-1';
+  /* 规则版本：模板登记簿从一种模板扩到三种（js/licenses.js），分类结果可能不同，所以换版本号。
+     旧记录里的 methodVersion 保持原值，按当时的规则解释。 */
+  var METHOD_VERSION = 'b6-1';
   var MAX_SNIPPET = 240;
   var MAX_FILE_BYTES = 262144;
+  var MAX_FILE_RESULTS = 10;
+  var MAX_HISTORY = 20;
   var ISSUE_REPO = 'Piracola/no-claude';
   var ISO_SECONDS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
   var NAME_RE = /^[A-Za-z0-9_.\-]+\/[A-Za-z0-9_.\-]+$/;
@@ -57,15 +61,44 @@
   function legacyStatus(v) { return v === 1 ? 'keyword' : (v === 0 ? 'unconfirmed' : 'unchecked'); }
 
   function statusOf(repo, rec) {
-    if (rec && STATUSES.indexOf(rec.status) >= 0 && rec.status !== 'unconfirmed') return rec.status;
+    var r = effectiveOf(rec);
+    if (r && STATUSES.indexOf(r.status) >= 0 && r.status !== 'unconfirmed') return r.status;
     return legacyStatus(repo && repo.v);
   }
 
   /* 只有证据状态是「已核对排除条款」或「与指定模板匹配」时，类型才可能落到具体值 */
   function typeOf(rec) {
-    if (!rec || CONFIRMED.indexOf(rec.status) < 0) return 'unknown';
-    if (rec.status === 'template' && CONCRETE_TYPES.indexOf(rec.type) < 0) return 'unknown';
-    return TYPES.indexOf(rec.type) >= 0 ? rec.type : 'unknown';
+    var r = effectiveOf(rec);
+    if (!r || CONFIRMED.indexOf(r.status) < 0) return 'unknown';
+    if (r.status === 'template' && CONCRETE_TYPES.indexOf(r.type) < 0) return 'unknown';
+    return TYPES.indexOf(r.type) >= 0 ? r.type : 'unknown';
+  }
+
+  /* 当前视图按最近有效结论展示：最近一次只是网络失败时，不让它把已核对过的结论盖掉 */
+  function effectiveOf(rec) {
+    if (!rec || typeof rec !== 'object') return null;
+    if (rec.status === 'failed' && rec.transient === true && Array.isArray(rec.history)) {
+      for (var i = rec.history.length - 1; i >= 0; i--) {
+        var h = rec.history[i];
+        if (h && STATUSES.indexOf(h.status) >= 0 && h.status !== 'unconfirmed' && h.status !== 'failed') return h;
+      }
+    }
+    return rec;
+  }
+
+  /* 一个仓库可能匹配不止一种模板（根目录有多个许可证文件）：只有逐文件的完整模板匹配才算数 */
+  function typesOf(rec) {
+    var out = [], seen = {};
+    var add = function (t) {
+      if (CONCRETE_TYPES.indexOf(t) >= 0 && !seen[t]) { seen[t] = true; out.push(t); }
+    };
+    var eff = effectiveOf(rec);
+    if (eff && eff.status === 'template') add(eff.type);
+    var list = rec && Array.isArray(rec.fileResults) ? rec.fileResults : [];
+    list.forEach(function (f) {
+      if (f && f.status === 'template') add(f.type);
+    });
+    return out;
   }
 
   function hasKeyword(status) { return status === 'keyword' || status === 'clause' || status === 'template'; }
@@ -78,7 +111,40 @@
   /* firstSeenAt 缺省就是基线导入：存量条目不计入当日新增 */
   function firstSeenOf(repo) {
     var fs = repo && repo.fs;
-    return typeof fs === 'string' && ISO_SECONDS.test(fs) ? fs : null;
+    if (typeof fs === 'string' && ISO_SECONDS.test(fs)) return fs;
+    /* 核验脚本把首次发现时间写进 data/verification.js 的 firstSeen；只有标成「新发现」的才算新增 */
+    var map = seenMap();
+    if (!map || !repo) return null;
+    var e = map[repoKey(repo)];
+    return e && e.kind === 'discovered' ? e.at : null;
+  }
+
+  /* 基线导入的条目也有记录时间，但不计入当日新增 */
+  function firstSeenKindOf(repo) {
+    var fs = repo && repo.fs;
+    if (typeof fs === 'string' && ISO_SECONDS.test(fs)) return 'discovered';
+    var map = seenMap();
+    if (!map || !repo) return null;
+    var e = map[repoKey(repo)];
+    return e ? e.kind : null;
+  }
+
+  var seenCache = { src: null, map: null };
+  function seenMap() {
+    var reg = root.MITNC_VERIFICATION;
+    if (!reg || typeof reg !== 'object') return null;
+    if (seenCache.src !== reg) {
+      var out = {};
+      var src = reg.firstSeen && typeof reg.firstSeen === 'object' ? reg.firstSeen : {};
+      Object.keys(src).forEach(function (k) {
+        var e = src[k];
+        if (e && typeof e === 'object' && ISO_SECONDS.test(String(e.at || '')) && (e.kind === 'baseline' || e.kind === 'discovered')) {
+          out[k] = { at: e.at, kind: e.kind };
+        }
+      });
+      seenCache = { src: reg, map: out };
+    }
+    return seenCache.map;
   }
 
   /* ---------- 核验记录 ---------- */
@@ -106,6 +172,21 @@
         extraLines: listOf(raw.diff.extraLines, 400)
       };
     }
+    var fileResults = [];
+    if (Array.isArray(raw.fileResults)) {
+      raw.fileResults.forEach(function (f) {
+        var one = normalizeFileResult(f);
+        if (one && fileResults.length < MAX_FILE_RESULTS) fileResults.push(one);
+      });
+    }
+    var history = [];
+    if (Array.isArray(raw.history)) {
+      raw.history.forEach(function (h) {
+        var one = normalizeHistory(h);
+        if (one) history.push(one);
+      });
+      history = history.slice(-MAX_HISTORY);
+    }
     return {
       id: Number.isInteger(raw.id) ? raw.id : null,
       n: str(raw.n, 200),
@@ -119,13 +200,49 @@
       keyword: raw.keyword === true,
       clause: raw.clause === true,
       templateId: str(raw.templateId, 40) || null,
+      templateVersion: str(raw.templateVersion, 20) || null,
       missing: listOf(raw.missing, 60, true),
       flags: listOf(raw.flags, 60, true),
       needsReview: raw.needsReview === true,
       diff: diff,
       snippet: str(raw.snippet, 400),
       reason: str(raw.reason, 40) || null,
-      transient: raw.transient === true
+      transient: raw.transient === true,
+      fileResults: fileResults,
+      history: history
+    };
+  }
+
+  /* 逐个文件的结论：多许可仓库靠它知道每个文件匹配哪个模板 */
+  function normalizeFileResult(raw) {
+    if (!raw || typeof raw !== 'object' || typeof raw.file !== 'string' || !raw.file) return null;
+    if (STATUSES.indexOf(raw.status) < 0 || raw.status === 'unconfirmed') return null;
+    return {
+      file: str(raw.file, 100),
+      status: raw.status,
+      type: TYPES.indexOf(raw.type) >= 0 ? raw.type : 'unknown',
+      templateId: str(raw.templateId, 40) || null,
+      templateVersion: str(raw.templateVersion, 20) || null,
+      flags: listOf(raw.flags, 60, true),
+      missing: listOf(raw.missing, 60, true),
+      needsReview: raw.needsReview === true,
+      reason: str(raw.reason, 40) || null
+    };
+  }
+
+  /* 结论变更历史：保留被替换掉的旧结论，各自带着当时的模板版本和规则版本 */
+  function normalizeHistory(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    if (STATUSES.indexOf(raw.status) < 0 || raw.status === 'unconfirmed') return null;
+    return {
+      checkedAt: ISO_SECONDS.test(String(raw.checkedAt || '')) ? raw.checkedAt : '',
+      status: raw.status,
+      type: TYPES.indexOf(raw.type) >= 0 ? raw.type : 'unknown',
+      templateId: str(raw.templateId, 40) || null,
+      templateVersion: str(raw.templateVersion, 20) || null,
+      commit: COMMIT_RE.test(String(raw.commit || '')) ? raw.commit : '',
+      methodVersion: str(raw.methodVersion, 20),
+      reason: str(raw.reason, 40) || null
     };
   }
 
@@ -487,7 +604,7 @@
   function blankResult() {
     return {
       status: 'failed', type: 'unknown', file: null, files: [], keyword: false, clause: false,
-      templateId: null, missing: [], flags: [], needsReview: false, diff: null, snippet: '',
+      templateId: null, templateVersion: null, missing: [], flags: [], needsReview: false, diff: null, snippet: '',
       reason: null, transient: false
     };
   }
@@ -548,6 +665,7 @@
       out.status = 'template';
       out.type = matched.type;
       out.templateId = matched.id;
+      out.templateVersion = matched.version || null;
       return out;
     }
 
@@ -571,6 +689,26 @@
     return out;
   }
 
+  /* 逐个文件各分一次型：多许可仓库靠它知道每个文件匹配哪个模板，仓库层面仍然标冲突。 */
+  function classifyEach(files, opts) {
+    var templates = opts && opts.templates ? opts.templates : TEMPLATES;
+    var list = (files || []).filter(function (f) { return f && typeof f.name === 'string'; }).sort(byPriority);
+    return list.map(function (f) {
+      var one = classifyFiles([f], { templates: templates });
+      return {
+        file: f.name,
+        status: one.status,
+        type: one.type,
+        templateId: one.templateId,
+        templateVersion: one.templateVersion,
+        flags: one.flags,
+        missing: one.missing,
+        needsReview: one.needsReview,
+        reason: one.reason
+      };
+    });
+  }
+
   /* ---------- 卡片 ---------- */
   function statusText(T, status) {
     var L = (T && T.list) || {};
@@ -586,6 +724,8 @@
     var C = T.card || {};
     var status = statusOf(repo, repo.ev);
     var type = typeOf(repo.ev);
+    /* 多许可仓库可以带多个类型；没带就按主记录的类型画一张 */
+    var types = ctx.types && ctx.types.length ? ctx.types : (type !== 'unknown' ? [type] : []);
     var found = firstSeenOf(repo);
     var foundText = found ? tpl(C.found, { t: ctx.timeLabel(found) }) : C.baseline;
     return '<article class="card" data-key="' + esc(repoKey(repo)) + '">' +
@@ -593,9 +733,9 @@
         '<span>' + esc(tpl(T.pushed, { t: ctx.timeLabel(repo.p) })) + '</span></span>' +
       '<h3 class="c-name"><a class="c-link" href="' + esc(safeUrl(repo.u)) + '" target="_blank" rel="noopener noreferrer">' + esc(repo.n) + '</a></h3>' +
       '<span class="c-desc">' + esc(repo.d || T.noDesc) + '</span>' +
-      '<span class="c-meta"><span class="star">\u2605 ' + fmt(repo.s) + '</span><span>' + esc(ctx.langOf(repo)) + '</span>' +
+      '<span class="c-meta"><span class="star">\u2605 ' + (repo.s == null ? esc(C.noStars || '-') : fmt(repo.s)) + '</span><span>' + esc(ctx.langOf(repo)) + '</span>' +
         '<span class="c-badge ' + (hasKeyword(status) ? 'kw' : 'no') + '">' + esc(statusText(ctx.T, status)) + '</span>' +
-        (type !== 'unknown' ? '<span class="c-type">' + esc(typeText(ctx.T, type)) + '</span>' : '') +
+        types.map(function (ty) { return '<span class="c-type">' + esc(typeText(ctx.T, ty)) + '</span>'; }).join('') +
       '</span>' +
       '<span class="c-foot"><button type="button" class="c-evidence" data-evidence="' + esc(repoKey(repo)) + '">' + esc(C.evidence) + '</button>' +
         '<span class="c-found">' + esc(foundText) + '</span></span>' +
@@ -643,6 +783,59 @@
     return tpl(R.failed, { v: base.v, reason: (E.reasons && E.reasons[rec.reason]) || rec.reason || '-' });
   }
 
+  /* 登记簿里的模板：给依据里显示版本和来源链接；没有登记簿时只显示记录里的标识 */
+  function templateRow(rec, T) {
+    var E = (T && T.list && T.list.ev) || {};
+    if (!rec || !rec.templateId) return '';
+    var L = root.MITNC_LICENSES;
+    var t = L && typeof L.byId === 'function' ? L.byId(rec.templateId) : null;
+    var html = '<code>' + esc(rec.templateId) + '</code>';
+    if (rec.templateVersion) html += '<span class="ev-dim">' + esc(tpl(E.templateVersion, { v: rec.templateVersion })) + '</span>';
+    var url = t && typeof L.sourceUrl === 'function' ? L.sourceUrl(t) : '';
+    if (url) html += '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(E.templateSource) + ' \u2197</a>';
+    return html;
+  }
+
+  /* 模板或规则升级过：旧记录按当时的版本解释，等复查之后才会换成新版本 */
+  function driftNote(rec, T) {
+    var E = (T && T.list && T.list.ev) || {};
+    if (!rec) return '';
+    var L = root.MITNC_LICENSES;
+    var cur = L && typeof L.versionOf === 'function' && rec.templateId ? L.versionOf(rec.templateId) : null;
+    var tplDrift = !!(rec.templateId && rec.templateVersion && cur !== rec.templateVersion);
+    var ruleDrift = !!(rec.methodVersion && rec.methodVersion !== METHOD_VERSION);
+    if (!tplDrift && !ruleDrift) return '';
+    return tpl(E.drift, { v: rec.methodVersion || '-', tv: rec.templateVersion || '-', cv: METHOD_VERSION });
+  }
+
+  function registrySummary() {
+    var L = root.MITNC_LICENSES;
+    if (!L || typeof L.describe !== 'function') return '-';
+    var list = L.describe();
+    return list.length ? list.map(function (t) { return t.id + '（' + t.version + '）'; }).join('、') : '-';
+  }
+
+  /* 人工复核入口：预填的 GitHub Issue 链接，内容由用户自己确认后提交 */
+  function reviewUrl(repo, rec, T) {
+    var E = (T && T.list && T.list.ev) || {};
+    var I = E.reviewIssue || {};
+    var none = I.none || '-';
+    var title = tpl(I.title, { name: repo.n });
+    var body = tpl(I.body, {
+      name: repo.n,
+      file: (rec && rec.file) || '-',
+      commit: (rec && rec.commit) ? rec.commit.slice(0, 7) : '-',
+      status: statusText(T, statusOf(repo, rec)),
+      type: typeText(T, typeOf(rec)),
+      v: (rec && rec.methodVersion) || METHOD_VERSION,
+      missing: rec && rec.missing && rec.missing.length ? rec.missing.map(function (m) { return (E.clauses && E.clauses[m]) || m; }).join('、') : none,
+      flags: rec && rec.flags && rec.flags.length ? rec.flags.map(function (f) { return (E.flags && E.flags[f]) || f; }).join('、') : none,
+      diff: rec && rec.diff ? tpl(I.diff, { template: rec.diff.template, missing: rec.diff.missing, extra: rec.diff.extra }) : none,
+      templates: registrySummary()
+    });
+    return 'https://github.com/' + ISSUE_REPO + '/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
+  }
+
   function row(label, html) {
     return '<div class="ev-row"><dt>' + esc(label) + '</dt><dd>' + html + '</dd></div>';
   }
@@ -660,9 +853,15 @@
     var none = esc(E.notRecorded);
     var html = '<h3 class="ev-title" id="evTitle">' + esc(tpl(E.title, { name: repo.n })) + '</h3>';
     html += '<p class="ev-note">' + esc(E.note) + '</p>';
+    if (rec && effectiveOf(rec) !== rec) {
+      html += '<p class="ev-note ev-effective">' + esc(tpl(E.effectiveNote, { reason: (E.reasons && E.reasons[rec.reason]) || rec.reason || '-' })) + '</p>';
+    }
     html += '<dl class="ev-list">';
     html += row(E.status, '<span class="ev-status ev-' + esc(status) + '">' + esc(statusText(ctx.T, status)) + '</span>');
     html += row(E.type, esc(typeText(ctx.T, type)));
+    if (rec && rec.templateId) html += row(E.template, templateRow(rec, ctx.T));
+    var drift = driftNote(rec, ctx.T);
+    if (drift) html += row(E.driftLabel, '<span class="ev-drift">' + esc(drift) + '</span>');
 
     var file = rec ? rec.file : str(repo.legacyFile);
     if (file) {
@@ -701,11 +900,26 @@
     html += '</dl>';
 
     var found = firstSeenOf(repo);
+    /* 没有匹配到已登记模板的项目转人工复核：只给预填好的 Issue 链接，提交由用户自己点 */
+    var eff = effectiveOf(rec);
+    if (rec && ((eff && (eff.status === 'keyword' || eff.status === 'clause')) || rec.needsReview)) {
+      html += '<p class="ev-review-entry"><a class="ev-review-link" href="' + esc(reviewUrl(repo, rec, ctx.T)) + '" target="_blank" rel="noopener noreferrer">' + esc(E.reviewEntry) + ' \u2197</a><span class="ev-dim">' + esc(E.reviewEntryNote) + '</span></p>';
+    }
     html += '<h4 class="ev-sub">' + esc(E.events) + '</h4><dl class="ev-list">';
     html += row(E.firstSeen, found ? esc(utcLabel(found)) : esc(T.card ? T.card.baseline : ''));
     html += row(E.lastPush, repo.p ? esc(utcLabel(repo.p)) : none);
     html += row(E.adopted, esc(E.adoptedNone));
     html += '</dl>';
+
+    if (rec && rec.history && rec.history.length) {
+      html += '<h4 class="ev-sub">' + esc(E.history) + '</h4><ul class="ev-history">';
+      rec.history.slice().reverse().forEach(function (h) {
+        html += '<li>' + esc(utcLabel(h.checkedAt) || '-') + ' \u00b7 ' + esc(statusText(ctx.T, h.status)) + ' / ' + esc(typeText(ctx.T, h.type)) +
+          (h.templateId ? ' \u00b7 ' + esc(h.templateId + (h.templateVersion ? ' ' + h.templateVersion : '')) : '') +
+          (h.commit ? ' \u00b7 ' + esc(h.commit.slice(0, 7)) : '') + '</li>';
+      });
+      html += '</ul>';
+    }
 
     html += '<p class="ev-fix"><a class="ev-fix-link" href="' + esc(issueUrl(repo, rec, ctx.T)) + '" target="_blank" rel="noopener noreferrer">' + esc(E.fix) + ' \u2197</a><span class="ev-dim">' + esc(E.fixNote) + '</span></p>';
     return html;
@@ -913,11 +1127,12 @@
   }
 
   var api = {
-    STATUSES: STATUSES, CONFIRMED: CONFIRMED, TYPES: TYPES, SORTS: SORTS,
-    METHOD_VERSION: METHOD_VERSION, MAX_FILE_BYTES: MAX_FILE_BYTES, LICENSE_NAMES: LICENSE_NAMES,
+    STATUSES: STATUSES, CONFIRMED: CONFIRMED, TYPES: TYPES, CONCRETE_TYPES: CONCRETE_TYPES, SORTS: SORTS,
+    METHOD_VERSION: METHOD_VERSION, MAX_FILE_BYTES: MAX_FILE_BYTES, MAX_HISTORY: MAX_HISTORY, LICENSE_NAMES: LICENSE_NAMES,
     TEMPLATES: TEMPLATES, GENERIC_CLAUSES: GENERIC_CLAUSES,
     legacyStatus: legacyStatus, statusOf: statusOf, typeOf: typeOf,
-    hasKeyword: hasKeyword, isConfirmed: isConfirmed, repoKey: repoKey, firstSeenOf: firstSeenOf,
+    hasKeyword: hasKeyword, isConfirmed: isConfirmed, repoKey: repoKey, firstSeenOf: firstSeenOf, firstSeenKindOf: firstSeenKindOf,
+    effectiveOf: effectiveOf, typesOf: typesOf,
     normalizeRecord: normalizeRecord, indexRecords: indexRecords, recordFor: recordFor,
     liveRepo: liveRepo, buildIndex: buildIndex, mergeLive: mergeLive,
     matches: matches, sortRepos: sortRepos, filterAndSort: filterAndSort, facets: facets,
@@ -927,6 +1142,7 @@
     collapse: collapse, linesOf: linesOf, normalizeText: normalizeText, extractSnippet: extractSnippet,
     findLicenseFiles: findLicenseFiles, classifyFiles: classifyFiles, lineDiff: lineDiff,
     statusText: statusText, typeText: typeText, cardHtml: cardHtml, evidenceHtml: evidenceHtml, permalink: permalink, issueUrl: issueUrl,
+    classifyEach: classifyEach, reviewUrl: reviewUrl,
     init: init, refresh: refresh
   };
 

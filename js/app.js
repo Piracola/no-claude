@@ -718,6 +718,10 @@
     if (window.MITNC_TREND) {
       window.MITNC_TREND.init({ T: T, history: window.MITNC_HISTORY, repos: SNAP.repos, snapAt: utcLabel(SNAP.generatedAt), snapTotal: state.total });
     }
+    /* 「NO CLAUDE 相关项目」视图：自己读快照、核验记录和发现渠道的数据文件，不依赖名单的筛选状态 */
+    if (window.MITNC_NOCLUDE) {
+      window.MITNC_NOCLUDE.init({ T: T, lang: LANG });
+    }
 
     live.classList.add('snap');
     if (state.total == null) {

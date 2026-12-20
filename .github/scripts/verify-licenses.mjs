@@ -8,14 +8,20 @@
 //       --max-calls 120  一次最多发多少个 API 请求（默认 120）
 //       --reserve 15     配额剩余多少时停下（默认 15）
 //   node .github/scripts/verify-licenses.mjs --sync-legacy    不联网，按 data/verified.json 重写 data/legacy-check.js
+//   node .github/scripts/verify-licenses.mjs --baseline-first-seen   不联网，把快照里的仓库第一次见到的时间记进登记簿；
+//       首次全量导入标「基线导入」，之后的算新发现。加 --dry-run 只看要写多少，不写文件。
 //   node .github/scripts/verify-licenses.mjs --check           发布前检查：两个数据文件的格式、令牌泄漏、残留临时文件
 //
-// 写文件：data/verification.js（核验记录）和 data/legacy-check.js（由 data/verified.json 生成，内容不变就不重写）。
+// 模板登记簿在 js/licenses.js：核验结果记模板标识、模板版本、规则版本和被检查文件的提交。
+// 模板或规则升级后，旧记录保留当时的版本号，不回写成新版本；版本对不上的记录会排进复查。
+// 写文件：data/verification.js（核验记录、首次发现时间）和 data/legacy-check.js（由 data/verified.json 生成，内容不变就不重写）。
 // 令牌只放在请求头里，不写进任何文件或日志。
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import evidence from '../../js/evidence.js';
+import licenses from '../../js/licenses.js';
 import { nodeIo, writeAtomically, isoSeconds, parseSnapshot, SNAPSHOT_FILE } from './update-total.mjs';
+import { DISCOVERY_FILE, parseDiscovery, validateDiscovery } from './discover.mjs';
 
 export const REGISTER_FILE = 'data/verification.js';
 export const LEGACY_FILE = 'data/legacy-check.js';
@@ -27,6 +33,8 @@ export const DEFAULT_RESERVE = 15;
 export const MAX_FILES_PER_REPO = 3;
 export const RECHECK_DAYS = 30;
 export const STALE_MIN_AGE_MS = 24 * 3600 * 1000;
+export const FIRST_SEEN_KINDS = ['baseline', 'discovered'];
+export const SEEN_KEY_RE = /^(?:id:\d+|name:[a-z0-9_.\-/]+)$/;
 
 const REGISTER_RE = /^window\.MITNC_VERIFICATION = (\{[\s\S]*\});\s*$/;
 const LEGACY_RE = /^window\.MITNC_LEGACY_CHECK = (\{[\s\S]*\});\s*$/;
@@ -49,11 +57,17 @@ export function serializeRegister(reg, eol) {
   const lines = Object.keys(reg.records).sort().map(function (k) {
     return JSON.stringify(k) + ': ' + JSON.stringify(reg.records[k]);
   });
+  const seen = reg.firstSeen && typeof reg.firstSeen === 'object' ? reg.firstSeen : {};
+  const seenLines = Object.keys(seen).sort().map(function (k) {
+    return JSON.stringify(k) + ': ' + JSON.stringify(seen[k]);
+  });
   return 'window.MITNC_VERIFICATION = {' + e +
     '"schema": ' + JSON.stringify(reg.schema) + ',' + e +
     '"methodVersion": ' + JSON.stringify(reg.methodVersion) + ',' + e +
     '"generatedAt": ' + JSON.stringify(reg.generatedAt == null ? null : reg.generatedAt) + ',' + e +
-    '"records": {' + e + (lines.length ? lines.join(',' + e) + e : '') + '}' + e +
+    '"baselineAt": ' + JSON.stringify(reg.baselineAt == null ? null : reg.baselineAt) + ',' + e +
+    '"records": {' + e + (lines.length ? lines.join(',' + e) + e : '') + '},' + e +
+    '"firstSeen": {' + e + (seenLines.length ? seenLines.join(',' + e) + e : '') + '}' + e +
     '};' + e;
 }
 
@@ -63,9 +77,20 @@ export function validateRegister(reg) {
   if (reg.schema !== REGISTER_SCHEMA) out.push('schema 不是 ' + REGISTER_SCHEMA);
   if (typeof reg.methodVersion !== 'string' || !reg.methodVersion) out.push('methodVersion 缺失');
   if (reg.generatedAt != null && !ISO_SECONDS.test(String(reg.generatedAt))) out.push('generatedAt 不是 UTC 秒级时间或空');
+  if (reg.baselineAt != null && !ISO_SECONDS.test(String(reg.baselineAt))) out.push('baselineAt 不是 UTC 秒级时间或空');
   if (!reg.records || typeof reg.records !== 'object' || Array.isArray(reg.records)) {
     out.push('records 不是对象');
     return out;
+  }
+  if (reg.firstSeen != null) {
+    if (typeof reg.firstSeen !== 'object' || Array.isArray(reg.firstSeen)) out.push('firstSeen 不是对象');
+    else Object.keys(reg.firstSeen).forEach(function (k) {
+      const e = reg.firstSeen[k];
+      if (!e || typeof e !== 'object' || Array.isArray(e)) { out.push('firstSeen ' + k + ' 不合格'); return; }
+      if (!SEEN_KEY_RE.test(k)) out.push('firstSeen ' + k + ' 的键格式不对');
+      if (!ISO_SECONDS.test(String(e.at || ''))) out.push('firstSeen ' + k + ' 的时间不是 UTC 秒级');
+      if (FIRST_SEEN_KINDS.indexOf(e.kind) < 0) out.push('firstSeen ' + k + ' 的类型不认识');
+    });
   }
   Object.keys(reg.records).forEach(function (k) {
     const rec = evidence.normalizeRecord(reg.records[k]);
@@ -104,11 +129,29 @@ export function serializeLegacy(leg, eol) {
 }
 
 /* ---------- 选谁核验 ----------
-   顺序：上次没取到数的重试 → 新发现（有 firstSeenAt）→ 旧规则命中待复查 → 旧规则未确认 → 未检查 → 推送后待复查 → 到期复查。
+   顺序：上次没取到数的重试 → 新发现（登记簿里标成新发现的）→ 旧规则命中待复查 → 旧规则未确认 → 未检查 → 推送后待复查 → 版本或到期复查。
    旧快照条目沿用快照顺序（按星标），样本有偏，不外推。 */
-export function checkReason(repo, rec, nowMs) {
+/* 新发现的真实来源：登记簿的 firstSeen（核验脚本自己写的）。快照自带的 fs 也算。 */
+export function seenAt(repo, seen) {
+  const own = evidence.firstSeenOf(repo);
+  if (own) return own;
+  const e = seen && seen[evidence.repoKey(repo)];
+  return e && e.kind === 'discovered' ? e.at : null;
+}
+
+/* 模板或规则升级过：旧记录按当时的版本解释，但要排进复查，等复查通过才换成新版本 */
+export function versionDrift(rec) {
+  if (!rec || typeof rec !== 'object') return false;
+  if (typeof rec.methodVersion === 'string' && rec.methodVersion && rec.methodVersion !== evidence.METHOD_VERSION) return true;
+  if (typeof rec.templateId === 'string' && rec.templateId && typeof rec.templateVersion === 'string' && rec.templateVersion) {
+    return licenses.versionOf(rec.templateId) !== rec.templateVersion;
+  }
+  return false;
+}
+
+export function checkReason(repo, rec, nowMs, seen) {
   if (!rec) {
-    if (evidence.firstSeenOf(repo)) return 'new';
+    if (seenAt(repo, seen)) return 'new';
     return repo.v === 1 ? 'legacy-keyword' : (repo.v === 0 ? 'legacy-unconfirmed' : 'legacy-unchecked');
   }
   if (rec.transient) return 'retry';
@@ -116,6 +159,7 @@ export function checkReason(repo, rec, nowMs) {
   if (Number.isNaN(checked)) return 'due';
   const pushed = Date.parse(repo.p || '');
   if (!Number.isNaN(pushed) && pushed > checked && nowMs - checked >= STALE_MIN_AGE_MS) return 'stale';
+  if (versionDrift(rec)) return 'due';
   if (rec.needsReview || rec.status === 'keyword' || rec.status === 'failed') {
     if (nowMs - checked >= RECHECK_DAYS * 86400000) return 'due';
   }
@@ -124,14 +168,14 @@ export function checkReason(repo, rec, nowMs) {
 
 const GROUP = { retry: 0, new: 1, 'legacy-keyword': 2, 'legacy-unconfirmed': 3, 'legacy-unchecked': 4, stale: 5, due: 6 };
 
-export function selectCandidates(repos, records, nowMs) {
+export function selectCandidates(repos, records, nowMs, seen) {
   const out = [];
   (Array.isArray(repos) ? repos : []).forEach(function (repo, index) {
     if (!repo || typeof repo.n !== 'string') return;
     const rec = records[evidence.repoKey(repo)] || null;
-    const why = checkReason(repo, rec, nowMs);
+    const why = checkReason(repo, rec, nowMs, seen);
     if (!why) return;
-    out.push({ repo: repo, why: why, index: index, at: why === 'new' ? evidence.firstSeenOf(repo) : (rec ? rec.checkedAt : '') });
+    out.push({ repo: repo, why: why, index: index, at: why === 'new' ? seenAt(repo, seen) : (rec ? rec.checkedAt : '') });
   });
   out.sort(function (a, b) {
     if (GROUP[a.why] !== GROUP[b.why]) return GROUP[a.why] - GROUP[b.why];
@@ -225,26 +269,54 @@ export async function fetchRepoFiles(fetchImpl, repo, opts) {
 }
 
 /* ---------- 生成记录 ---------- */
-export function buildRecord(repo, got, checkedAt) {
+function summaryOf(rec) {
+  return {
+    checkedAt: rec.checkedAt || '',
+    status: rec.status,
+    type: rec.type || 'unknown',
+    templateId: rec.templateId || null,
+    templateVersion: rec.templateVersion || null,
+    commit: rec.commit || '',
+    methodVersion: rec.methodVersion || '',
+    reason: rec.reason || null
+  };
+}
+
+/* 结论或版本变了才留历史：旧结论带着当时的模板版本和规则版本，不回写成新版本 */
+function conclusionOf(rec) {
+  return [rec.status, rec.type, rec.templateId || '', rec.templateVersion || '', rec.commit || '', rec.methodVersion || ''].join('|');
+}
+
+function withHistory(next, prev) {
+  const old = prev && Array.isArray(prev.history) ? prev.history.slice() : [];
+  if (prev && typeof prev === 'object' && prev.status && conclusionOf(prev) !== conclusionOf(next)) old.push(summaryOf(prev));
+  next.history = old.slice(-evidence.MAX_HISTORY);
+  return next;
+}
+
+export function buildRecord(repo, got, checkedAt, opts) {
+  const o = opts || {};
+  const templates = o.templates || licenses.TEMPLATES;
   const base = {
     id: Number.isInteger(repo.id) ? repo.id : null,
     n: repo.n,
     commit: got && got.ok ? got.commit : '',
     checkedAt: checkedAt,
     methodVersion: evidence.METHOD_VERSION,
-    file: null, files: [], keyword: false, clause: false, templateId: null,
-    missing: [], flags: [], needsReview: false, diff: null, snippet: ''
+    file: null, files: [], keyword: false, clause: false, templateId: null, templateVersion: null,
+    missing: [], flags: [], needsReview: false, diff: null, snippet: '', fileResults: []
   };
   if (!got || !got.ok) {
-    return Object.assign(base, { status: 'failed', type: 'unknown', reason: got ? got.reason : 'network', transient: !!(got && got.transient) });
+    return withHistory(Object.assign(base, { status: 'failed', type: 'unknown', reason: got ? got.reason : 'network', transient: !!(got && got.transient) }), o.prev);
   }
-  const r = evidence.classifyFiles(got.files);
-  return Object.assign(base, {
+  const r = evidence.classifyFiles(got.files, { templates: templates });
+  return withHistory(Object.assign(base, {
     status: r.status, type: r.type, file: r.file, files: r.files,
-    keyword: r.keyword, clause: r.clause, templateId: r.templateId,
+    keyword: r.keyword, clause: r.clause, templateId: r.templateId, templateVersion: r.templateVersion,
     missing: r.missing, flags: r.flags, needsReview: r.needsReview,
-    diff: r.diff, snippet: r.snippet, reason: r.reason, transient: r.transient
-  });
+    diff: r.diff, snippet: r.snippet, reason: r.reason, transient: r.transient,
+    fileResults: evidence.classifyEach(got.files, { templates: templates })
+  }), o.prev);
 }
 
 /* ---------- 跑一轮 ---------- */
@@ -282,8 +354,9 @@ export async function run(input) {
   const eol = eolOf(regSrc);
   const snap = parseSnapshot(io.readFile(SNAPSHOT_FILE));
   const records = Object.assign({}, reg.records);
+  const firstSeen = Object.assign({}, reg.firstSeen || {});
   const nowMs = now().getTime();
-  const candidates = selectCandidates(snap.repos, records, nowMs);
+  const candidates = selectCandidates(snap.repos, records, nowMs, firstSeen);
   if (!candidates.length) {
     log('没有待核验的项目');
     return { ok: true, checked: 0, changed: false, stop: 'nothing-to-do', pending: 0, calls: 0 };
@@ -298,10 +371,16 @@ export async function run(input) {
     if (got.remaining != null) remaining = got.remaining;
     if (got.budgetStop) { stop = 'max-calls'; break; }
     if (!got.ok && got.reason === 'rate-limited') { stop = 'rate-limited'; break; }
-    const rec = buildRecord(c.repo, got, isoSeconds(now()));
-    records[evidence.repoKey(c.repo)] = rec;
+    const key = evidence.repoKey(c.repo);
+    const prev = records[key] || null;
+    const rec = buildRecord(c.repo, got, isoSeconds(now()), { prev: prev });
+    records[key] = rec;
+    /* 第一次见到这个仓库就把时间记下来：登记簿还没做过基线导入时算基线导入，之后的才算新发现 */
+    if (!firstSeen[key]) firstSeen[key] = { at: rec.checkedAt, kind: reg.baselineAt == null ? 'baseline' : 'discovered' };
     /* 每核验一个就落盘：中途失败或被杀掉，下次从进度接着跑 */
-    saveRegister(io, Object.assign({}, reg, { generatedAt: isoSeconds(now()), records: records }), eol);
+    saveRegister(io, Object.assign({}, reg, {
+      generatedAt: isoSeconds(now()), methodVersion: evidence.METHOD_VERSION, records: records, firstSeen: firstSeen
+    }), eol);
     checked++;
     log(c.why + ' · ' + c.repo.n + ' · ' + rec.status + (rec.type !== 'unknown' ? ' / ' + rec.type : '') + (rec.reason ? '（' + rec.reason + '）' : ''));
   }
@@ -309,6 +388,36 @@ export async function run(input) {
   log('核验 ' + checked + ' 个，请求 ' + calls + ' 次，剩余待核验 ' + pending + ' 个' +
     (stop ? '，本次停在：' + stop : '') + (remaining != null ? '，配额剩余 ' + remaining : ''));
   return { ok: true, checked: checked, changed: checked > 0, stop: stop, pending: pending, calls: calls, remaining: remaining };
+}
+
+/* ---------- 首次发现时间的长期写入者 ----------
+   不联网：把快照里的仓库第一次见到的时间写进登记簿。登记簿还没有 baselineAt 时是首次全量导入，
+   全部标「基线导入」；之后才出现的新仓库算新发现。重复跑不会改已经记下的时间。 */
+export function baselineFirstSeen(input) {
+  const io = input.io;
+  const now = input.now || function () { return new Date(); };
+  const regSrc = io.readFile(REGISTER_FILE);
+  const reg = parseRegister(regSrc);
+  const problems = validateRegister(reg);
+  if (problems.length) throw new Error(REGISTER_FILE + ' 有问题：' + problems.join('；'));
+  const snap = parseSnapshot(io.readFile(SNAPSHOT_FILE));
+  const firstSeen = Object.assign({}, reg.firstSeen || {});
+  const at = isoSeconds(now());
+  const kind = reg.baselineAt == null ? 'baseline' : 'discovered';
+  let added = 0;
+  (Array.isArray(snap.repos) ? snap.repos : []).forEach(function (repo) {
+    if (!repo || typeof repo.n !== 'string') return;
+    const key = evidence.repoKey(repo);
+    if (firstSeen[key]) return;
+    firstSeen[key] = { at: at, kind: kind };
+    added++;
+  });
+  const baselineAt = reg.baselineAt == null ? (added ? at : null) : reg.baselineAt;
+  const total = Object.keys(firstSeen).length;
+  if (!added) return { changed: false, added: 0, kind: kind, baselineAt: baselineAt, total: total };
+  if (input.dryRun === true) return { changed: true, added: added, kind: kind, baselineAt: baselineAt, total: total, dryRun: true };
+  saveRegister(io, Object.assign({}, reg, { baselineAt: baselineAt, firstSeen: firstSeen }), eolOf(regSrc));
+  return { changed: true, added: added, kind: kind, baselineAt: baselineAt, total: total };
 }
 
 /* ---------- 发布前检查 ---------- */
@@ -333,6 +442,17 @@ export function checkFiles(input) {
     try { text = io.readFile(f); } catch (e) { return; }
     if (TOKEN_RE.test(text)) problems.push(f + ' 里有令牌或带令牌的请求头');
   });
+  /* 发现渠道的数据文件是可选的：有就一起检查格式、临时文件和令牌 */
+  if (io.exists(DISCOVERY_FILE)) {
+    try {
+      const bad = validateDiscovery(parseDiscovery(io.readFile(DISCOVERY_FILE)));
+      bad.forEach(function (b) { problems.push(DISCOVERY_FILE + '：' + b); });
+    } catch (e) { problems.push(DISCOVERY_FILE + ' 读不了：' + e.message); }
+    if (io.exists(DISCOVERY_FILE + '.tmp')) problems.push('有临时文件没清掉：' + DISCOVERY_FILE + '.tmp');
+    let text = '';
+    try { text = io.readFile(DISCOVERY_FILE); } catch (e) { return problems; }
+    if (TOKEN_RE.test(text)) problems.push(DISCOVERY_FILE + ' 里有令牌或带令牌的请求头');
+  }
   return problems;
 }
 
@@ -357,11 +477,18 @@ async function main(argv) {
     console.log(r.missing ? '没有 ' + LEGACY_SOURCE + '，没动 ' + LEGACY_FILE : (r.changed ? '已重写 ' + LEGACY_FILE : LEGACY_FILE + ' 没变'));
     return;
   }
+  if (argv.indexOf('--baseline-first-seen') !== -1) {
+    const r = baselineFirstSeen({ io: io, dryRun: argv.indexOf('--dry-run') !== -1 });
+    if (!r.changed) console.log('没有要补记的仓库；登记簿里已有 ' + r.total + ' 条首次发现时间');
+    else console.log((r.dryRun ? '（不写文件）' : '') + '补记 ' + r.added + ' 个仓库的首次发现时间，标成「' + (r.kind === 'baseline' ? '基线导入' : '新发现') +
+      '」，登记簿共 ' + r.total + ' 条；基线导入时间：' + (r.baselineAt || '无'));
+    return;
+  }
   if (argv.indexOf('--dry-run') !== -1) {
     const reg = parseRegister(io.readFile(REGISTER_FILE));
     const snap = parseSnapshot(io.readFile(SNAPSHOT_FILE));
     const maxRepos = intArg(argv, '--max-repos', DEFAULT_MAX_REPOS);
-    const list = selectCandidates(snap.repos, reg.records, Date.now());
+    const list = selectCandidates(snap.repos, reg.records, Date.now(), reg.firstSeen || {});
     const shown = list.slice(0, maxRepos);
     shown.forEach(function (c, i) { console.log((i + 1) + '. ' + c.why + ' · ' + c.repo.n); });
     console.log('待核验 ' + list.length + ' 个，本次上限 ' + maxRepos + ' 个；不联网、不写文件');

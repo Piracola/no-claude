@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/notice.css">
 <link rel="stylesheet" href="css/eggs.css">
 <link rel="stylesheet" href="css/trend.css">
+<link rel="stylesheet" href="css/licenses.css">
 <script>
   if (/ClaudeBot|Claude-User|Claude-Web|Claude-SearchBot|anthropic-ai/i.test(navigator.userAgent)) window.MITNC_BLOCKED = true;
 </script>
@@ -240,6 +241,16 @@
   <div class="trend" id="trendRoot" hidden></div>
   <p class="list-jump"><a href="#list" data-i18n="trend.back">回到名单 ↑</a></p>
 </section>
+<section class="section" id="noclude" aria-labelledby="nocludeTitle">
+  <header class="section-head">
+    <span class="section-no" data-i18n="noclude.no">02++</span>
+    <h2 id="nocludeTitle" data-i18n="noclude.title">NO CLAUDE 相关项目</h2>
+    <p data-i18n="noclude.sub">按仓库去重。不同查询口径的命中数不能相加。</p>
+  </header>
+  <div id="nocludeBody">
+    <p class="noclude-fallback" data-i18n="noclude.fallback">这个视图的脚本没有加载出来。名单和趋势不受影响。</p>
+  </div>
+</section>
 <section class="section" id="memes">
   <header class="section-head">
     <span class="section-no" data-i18n="memes.no">03</span>
@@ -359,7 +370,10 @@ Disallow: /</code></pre>
 <script src="js/notice.js" defer></script>
 <script src="js/eggs.js" defer></script>
 <script src="js/evidence.js" defer></script>
+<script src="js/licenses.js" defer></script>
 <script src="js/trend.js" defer></script>
+<script src="js/noclude.js" defer></script>
+<script src="data/discovery.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/ladder.js" defer></script>
 </body>

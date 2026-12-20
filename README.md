@@ -14,6 +14,7 @@
 - `css/notice.css`：反向公告（表单、预览、引文对照）的样式
 - `css/eggs.css`：梗图永久链接按钮、页脚彩蛋和两个彩蛋弹窗的样式
 - `css/trend.css`：趋势、名单的证据筛选、依据弹窗的样式
+- `css/licenses.css`：「NO CLAUDE 相关项目」视图和依据弹窗新增内容的样式
 - `js/i18n.js`：中英文文案
 - `js/app.js`：页面逻辑（实时数字、名单筛选、测试台、声明生成器）
 - `js/review.js`：反向审批台（首屏申请、两种结果、重审、下一份）
@@ -23,17 +24,21 @@
 - `js/notice.js`：反向公告（三种语气、中英模板、预览、导出）
 - `js/eggs.js`：梗图永久链接查找、下桌成就、页脚彩蛋和模态层管理
 - `js/evidence.js`：名单的证据字段、许可证分类器、筛选、依据展示和链接状态
+- `js/licenses.js`：已登记许可证模板（MITNC-1.0、ApacheNC-1.0、AGPLNC-1.0）的登记簿
 - `js/trend.js`：趋势（24 小时净变化、时间范围、折线图、表格替代、新发现）
+- `js/noclude.js`：「NO CLAUDE 相关项目」视图（按仓库去重、口径表、类型筛选）
 - `js/data.js`：仓库快照（含抽查口径 `evidence`），GitHub API 答不上来时用
 - `js/memes.js`：梗图清单
 - `assets/`：字体和图片
 - `data/history.js`：README 搜索总数的历史时间序列（普通脚本，`<script>` 就能读，file:// 下也能用）
 - `data/verification.js`：增量核验记录（普通脚本；初始是空登记簿，没有核验结果）
 - `data/legacy-check.js`：旧抽查留下的文件名索引，由 `data/verified.json` 生成
+- `data/discovery.js`：发现渠道的运行结果（普通脚本；初始是空文件，没有渠道跑过）
 - `data/`：生成 `js/data.js` 用的原始数据
 - `tests/`：回归测试，`node --test`
 - `.github/scripts/update-total.mjs`：每小时更新总数和历史序列
 - `.github/scripts/verify-licenses.mjs`：增量核验根目录许可证文件
+- `.github/scripts/discover.mjs`：按口径发现仓库，结果写进 `data/discovery.js`
 - `robots.txt`：把 Anthropic 的爬虫挡在门外
 
 ## 语言
@@ -106,10 +111,10 @@
 `.github/scripts/verify-licenses.mjs` 读同一提交下的根目录许可证文件，结果写进 `data/verification.js`；它不碰 `js/data.js` 和 `data/history.js`。
 
 - 取文件：先取默认分支的提交号，再按这个提交列根目录，最后按 blob 取内容。文件名按 `LICENSE`、`LICENSE.md`、`LICENSE.txt`、`LICENCE`、`COPYING` 等变体找，大小写不敏感。
-- 匹配：只对已登记模板的规范文本做归一化比较，只允许换行、空白和模板指定的版权行不同；文件名、README、徽章、SPDX 字符串或单句关键词都不算。已登记的模板只有 MITNC-1.0（`the-shop/mitnc` 的 `LICENSE`，提交 `c60939f0d38bcd3368c16680de33d2cf96adb87a`）。ApacheNC、AGPLNC 的模板还没登记，这两种类型暂时不会有条目。
+- 匹配：只对已登记模板的规范文本做归一化比较，只允许换行、空白和模板指定的版权行不同；文件名、README、徽章、SPDX 字符串或单句关键词都不算。已登记的模板有 MITNC-1.0、ApacheNC-1.0、AGPLNC-1.0 三种，登记簿在 `js/licenses.js`，来源和固定提交见下面「多许可证发现与复核」。
 - 转人工复核：关键条款缺失、根目录有多份内容不同的许可证文件或一份文件里有多个 SPDX 标识、文本写明只适用部分代码。结果只描述文本。
 - 顺序：上次没取到数的重试 → 新发现 → 旧规则命中待复查 → 旧规则未确认 → 未检查 → 推送后待复查 → 到期复查。旧快照条目沿用快照顺序（按星标），样本有偏，不外推。
-- 顺序：上次没取到数的重试 → 新发现 → 旧规则命中待复查 → 旧规则未确认 → 未检查 → 推送后待复查 → 到期复查。旧快照条目沿用快照顺序（按星标），样本有偏，不外推。「新发现」这一档认的是快照里的 `firstSeenAt`，快照目前没有这个字段，所以这一档现在是空的。
+- 顺序：上次没取到数的重试 → 新发现 → 旧规则命中待复查 → 旧规则未确认 → 未检查 → 推送后待复查 → 到期复查。旧快照条目沿用快照顺序（按星标），样本有偏，不外推。「新发现」这一档认的是登记簿顶层的 `firstSeen` 里标成「新发现」的条目，登记簿目前是空的，所以这一档现在是空的。
 - 预算：默认一次最多 25 个仓库、120 次请求，配额剩余 15 次时停下。每核验一个就保存一次进度，中途失败下次接着跑。
 - 写文件：`data/verification.js`；`data/legacy-check.js` 在和 `data/verified.json` 对不上时重写。令牌只进请求头，不写文件和日志。
 - 命令（都在仓库根目录跑）：
@@ -117,6 +122,21 @@
   - `node .github/scripts/verify-licenses.mjs`：联网核验。
   - `node .github/scripts/verify-licenses.mjs --sync-legacy`：只重写 `data/legacy-check.js`。
   - `node .github/scripts/verify-licenses.mjs --check`：检查两个数据文件的格式、令牌泄漏和残留临时文件。
+
+## 多许可证发现与复核
+
+- 模板登记簿在 `js/licenses.js`：MITNC-1.0（`the-shop/mitnc` 的 `LICENSE`，提交 `c60939f0d38bcd3368c16680de33d2cf96adb87a`）、ApacheNC-1.0（`PolyWorldModel/apache-no-claude` 的 `LICENSE`，提交 `67a3315287fd542438fc7aec0bcc8bca504c0ff4`）、AGPLNC-1.0（`l1n80x/agplnc-license` 的 `LICENSE`，提交 `a9acdb243ea9a8a20223ca80b8abadccb2390ec6`）。每种记名称、版本、来源仓库和固定提交、复核日期、规范文本和识别规则。`js/evidence.js` 里的 `TEMPLATES` 仍只有 MITNC-1.0，名单的筛选行为不变；多模板匹配走 `window.MITNC_LICENSES`。
+- 规则版本从 `b3-1` 换成 `b6-1`。旧记录保留自己的 `methodVersion` 和 `templateVersion`，不回写；模板或规则版本对不上的记录排进复查。
+- 多许可证：仓库层面仍是「已核对排除条款 + 多许可 + 待人工复核 + 类型未知」，逐个文件的结论记在 `fileResults`，同一个仓库可以在多个类型筛选里出现。
+- 首次发现时间写在登记簿顶层的 `firstSeen`（键是 `id:<数字>` 或 `name:<小写 owner/repo>`）。首次全量导入标 `baseline`，不计入当日新增；之后发现的标 `discovered`。补记命令：`node .github/scripts/verify-licenses.mjs --baseline-first-seen`（加 `--dry-run` 只看要写多少，不写文件）。
+- 发现渠道：`.github/scripts/discover.mjs` 定义口径（README 关键词、作者自荐、人工补录），运行结果写进 `data/discovery.js`；超过 1000 条的查询按创建时间对半切，没取到的区间记在 `uncovered`。`data/discovery.js` 目前是空的，没有渠道跑过。
+- 新视图 `#noclude`（「NO CLAUDE 相关项目」，在趋势之后、梗图之前，不进顶栏导航）：按仓库去重给总数，各口径的命中数单独列、不相加；类型筛选只认逐个文件完整匹配模板的结果。
+- 依据弹窗新增：模板标识和版本、指向固定提交的模板来源、版本漂移说明、结论变更记录、未匹配项的预填人工复核 Issue 链接（只给链接，提交由用户自己点）。
+- 命令（都在仓库根目录跑）：
+  - `node .github/scripts/discover.mjs --list`：列出已定义的口径。
+  - `node .github/scripts/discover.mjs --channel readme-no-claude --dry-run`：只列要查的区间，不联网。
+  - `node .github/scripts/discover.mjs --add owner/repo --channel self`：人工补录一个仓库。
+  - `node .github/scripts/discover.mjs --check`：检查 `data/discovery.js` 的格式。
 
 ## 新首屏和换工牌
 
