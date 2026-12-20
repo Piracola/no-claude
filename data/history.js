@@ -4,6 +4,7 @@ window.MITNC_HISTORY = {
 {"observedAt":"2026-12-20T14:57:30Z","query":"MITNC-1.0 in:readme","queryVersion":1,"readmeTotal":3524,"snapshotAt":"2026-12-20T09:22:00Z","sampleSize":1367,"keywordMatches":459,"ownerCount":222,"checkedAt":null,"methodVersion":null},
 {"observedAt":"2026-12-20T15:01:27Z","query":"MITNC-1.0 in:readme","queryVersion":1,"readmeTotal":3538,"snapshotAt":"2026-12-20T09:22:00Z","sampleSize":1367,"keywordMatches":459,"ownerCount":222,"checkedAt":null,"methodVersion":null},
 {"observedAt":"2026-12-20T19:56:57Z","query":"MITNC-1.0 in:readme","queryVersion":1,"readmeTotal":4286,"snapshotAt":"2026-12-20T09:22:00Z","sampleSize":1367,"keywordMatches":459,"ownerCount":222,"checkedAt":null,"methodVersion":null},
-{"observedAt":"2026-12-20T22:26:03Z","query":"MITNC-1.0 in:readme","queryVersion":1,"readmeTotal":4412,"snapshotAt":"2026-12-20T09:22:00Z","sampleSize":1367,"keywordMatches":459,"ownerCount":222,"checkedAt":null,"methodVersion":null}
+{"observedAt":"2026-12-20T22:26:03Z","query":"MITNC-1.0 in:readme","queryVersion":1,"readmeTotal":4412,"snapshotAt":"2026-12-20T09:22:00Z","sampleSize":1367,"keywordMatches":459,"ownerCount":222,"checkedAt":null,"methodVersion":null},
+{"observedAt":"2026-12-20T23:38:01Z","query":"MITNC-1.0 in:readme","queryVersion":1,"readmeTotal":4449,"snapshotAt":"2026-12-20T09:22:00Z","sampleSize":1367,"keywordMatches":459,"ownerCount":222,"checkedAt":null,"methodVersion":null}
 ]
 };
