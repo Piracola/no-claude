@@ -170,8 +170,11 @@
   }
 
   /* ---------- 新发现 ----------
-     没有 firstSeenAt 的条目是基线导入：单独计数，不算进任何一天。 */
+     没有首次发现时间的条目是基线导入：单独计数，不算进任何一天。
+     首次发现时间认快照的 fs、登记簿的 firstSeen 和发现记录的 firstSeenAt（走证据模块的同一套）。 */
   function firstSeen(repo) {
+    var E = root.MITNC_EVIDENCE;
+    if (E && typeof E.firstSeenOf === 'function') return E.firstSeenOf(repo);
     var fs = repo && repo.fs;
     return typeof fs === 'string' && ISO_SECONDS.test(fs) ? fs : null;
   }
@@ -179,9 +182,10 @@
   function dailyFound(repos, fromMs) {
     var days = {}, baseline = 0;
     (repos || []).forEach(function (r) {
+      /* 实时合并进来的条目不算：查询到不等于发现 */
+      if (r && r.live) return;
       var fs = firstSeen(r);
       if (!fs) { baseline++; return; }
-      if (r && r.live) return;
       if (Date.parse(fs) < fromMs) return;
       var d = fs.slice(0, 10);
       days[d] = (days[d] || 0) + 1;

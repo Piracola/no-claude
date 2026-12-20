@@ -159,9 +159,15 @@ test('核验顺序：重试、新发现、待复查、未确认、未检查、�
 test('GitHub 响应：限流、拒绝、找不到、服务器错误、断网、坏 JSON 分开处理', async () => {
   const call = (res) => github(async () => res, 'https://api.github.com/x', { token: 'secret-token' });
   assert.deepEqual(await call(okRes({ sha: SHA_A }, { 'x-ratelimit-remaining': '42' })), { ok: true, data: { sha: SHA_A }, remaining: 42 });
-  assert.deepEqual(await call(errRes(403, { message: 'API rate limit exceeded' }, { 'x-ratelimit-remaining': '0' })), { ok: false, reason: 'rate-limited', transient: true, remaining: 0 });
-  assert.deepEqual(await call(errRes(429, {}, { 'x-ratelimit-remaining': '30' })), { ok: false, reason: 'rate-limited', transient: true, remaining: 30 });
-  assert.deepEqual(await call(errRes(403, { message: 'Repository access blocked' }, { 'x-ratelimit-remaining': '30' })), { ok: false, reason: 'http-403', transient: false, remaining: 30 });
+  assert.deepEqual(await call(errRes(403, { message: 'API rate limit exceeded' }, { 'x-ratelimit-remaining': '0' })), { ok: false, reason: 'rate-limited', transient: true, credential: false, remaining: 0 });
+  assert.deepEqual(await call(errRes(429, {}, { 'x-ratelimit-remaining': '30' })), { ok: false, reason: 'rate-limited', transient: true, credential: false, remaining: 30 });
+  /* 消息明说凭据不对的 403 和 401 是凭据问题：不能当成仓库的事实写进记录 */
+  assert.deepEqual(await call(errRes(403, { message: 'Bad credentials' }, { 'x-ratelimit-remaining': '30' })), { ok: false, reason: 'http-403', transient: false, credential: true, remaining: 30 });
+  assert.deepEqual(await call(errRes(401, { message: 'Bad credentials' })), { ok: false, reason: 'http-401', transient: false, credential: true, remaining: null });
+  /* 仓库级的 403（被封、SAML）不是凭据问题：照旧记「检查失败」 */
+  assert.deepEqual(await call(errRes(403, { message: 'Repository access blocked' }, { 'x-ratelimit-remaining': '30' })), { ok: false, reason: 'http-403', transient: false, credential: false, remaining: 30 });
+  /* abuse detection 按限流处理 */
+  assert.deepEqual(await call(errRes(403, { message: 'You have triggered an abuse detection mechanism' }, { 'x-ratelimit-remaining': '30' })), { ok: false, reason: 'rate-limited', transient: true, credential: false, remaining: 30 });
   assert.deepEqual(await call(errRes(404, { message: 'Not Found' })), { ok: false, reason: 'http-404', transient: false, remaining: null });
   assert.deepEqual(await call(errRes(502, {})), { ok: false, reason: 'http-5xx', transient: true, remaining: null });
   assert.deepEqual(await call(errRes(418, {})), { ok: false, reason: 'http-418', transient: false, remaining: null });

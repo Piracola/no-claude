@@ -304,7 +304,7 @@ test('文案：中英文新键一一对应；已登记模板的说明不再说�
     assert.equal(typeof I18N.zh.noclude.channel[k], 'string', k);
     assert.equal(typeof I18N.en.noclude.channel[k], 'string', k);
   });
-  ['template', 'templateVersion', 'templateSource', 'driftLabel', 'drift', 'effectiveNote', 'reviewEntry', 'reviewEntryNote', 'history'].forEach((k) => {
+  ['template', 'templateVersion', 'templateSource', 'driftLabel', 'driftTemplate', 'driftRule', 'effectiveNote', 'reviewEntry', 'reviewEntryNote', 'history', 'reasonUnknown'].forEach((k) => {
     assert.equal(typeof I18N.zh.list.ev[k], 'string', k);
     assert.equal(typeof I18N.en.list.ev[k], 'string', k);
   });

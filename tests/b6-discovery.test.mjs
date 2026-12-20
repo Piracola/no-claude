@@ -175,8 +175,10 @@ test('数据文件：读写一致，格式不对的条目拦下', () => {
   assert.ok(validateDiscovery({ schema: 1, generatedAt: NOW, channels: [], repos: [{ n: 'a/b', ch: [], firstSeenAt: NOW }] }).some((p) => p.includes('渠道')));
   assert.ok(validateDiscovery({ schema: 1, generatedAt: NOW, channels: [], repos: [{ n: 'a/b', ch: ['self'], firstSeenAt: '昨天' }] }).some((p) => p.includes('firstSeenAt')));
   assert.ok(validateDiscovery({ schema: 1, generatedAt: NOW, channels: [{ id: 'x' }], repos: [] }).some((p) => p.includes('lastRunAt')));
-  /* 仓库里现成的空文件就是空的 */
-  assert.deepEqual(parseDiscovery(read(DISCOVERY_FILE)), { schema: 1, generatedAt: null, channels: [], repos: [] });
+  /* 仓库里的发现记录文件：结构合法（跑过渠道之后不再是空文件，所以不写死「空的」） */
+  const real = parseDiscovery(read(DISCOVERY_FILE));
+  assert.equal(real.schema, 1);
+  assert.deepEqual(validateDiscovery(real), []);
 });
 
 /* ---------- 跑一个渠道 ---------- */

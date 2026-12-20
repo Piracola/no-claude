@@ -281,17 +281,22 @@ test('旧记录缺 ID 时按大小写归一的 owner/repo 合并', () => {
   assert.equal(list[0].legacyFile, 'COPYING');
 });
 
-test('新合并进来的仓库记下首次发现时间，旧的没有就是基线导入', () => {
+test('实时合并进来的仓库不记首次发现时间：查询到不等于发现；旧的没有就是基线导入', () => {
   const list = [{ id: 1, n: 'a/b', s: 0, v: null }];
   const index = E.buildIndex(list);
   const got = E.mergeLive(list, index, { id: 2, full_name: 'c/d', html_url: 'u', stargazers_count: 0, forks_count: 0, pushed_at: '2026-12-20T00:00:00Z', owner: { login: 'c', type: 'User' } }, '2026-12-21T03:04:05.678Z');
   assert.equal(got.isNew, true);
   assert.equal(list.length, 2);
-  assert.equal(E.firstSeenOf(list[1]), '2026-12-21T03:04:05Z');
+  assert.equal(list[1].fs, null, '不把打开页面的时间写成首次发现时间');
+  assert.equal(E.firstSeenOf(list[1]), null);
   assert.equal(list[1].live, true);
   assert.equal(E.firstSeenOf(list[0]), null);
   assert.equal(E.firstSeenOf({ fs: '2026-12-21 03:04' }), null);
   assert.equal(E.mergeLive(list, index, { full_name: '' }, '2026-12-21T00:00:00Z'), null);
+  /* 卡片上标「本次打开查到」，不写「首次发现」 */
+  const card = E.cardHtml(list[1], ctx);
+  assert.ok(card.includes(I18N.zh.list.card.live));
+  assert.ok(!card.includes('首次发现'));
 });
 
 /* ---------- 筛选 ---------- */
@@ -301,7 +306,7 @@ const REPOS = [
   { id: 3, n: 'c/three', d: 'gamma', s: 1, l: 'Go', p: '2026-12-18T00:00:00Z', v: null, ev: { status: 'template', type: 'MITNC' } },
   { id: 4, n: 'd/four', d: 'delta', s: 7, l: null, p: '2026-12-17T00:00:00Z', v: null, ev: { status: 'clause', type: 'variant' } },
   { id: 5, n: 'e/five', d: 'alpha two', s: 3, l: 'Go', p: '2026-12-16T00:00:00Z', v: null, ev: { status: 'readme', type: 'unknown' } },
-  { id: 6, n: 'f/six', d: 'zeta', s: 2, l: 'Rust', p: '2026-12-15T00:00:00Z', v: null, fs: '2026-12-21T01:00:00Z', live: true },
+  { id: 6, n: 'f/six', d: 'zeta', s: 2, l: 'Rust', p: '2026-12-15T00:00:00Z', v: null, fs: null, live: true },
   { id: 7, n: 'g/seven', d: 'eta', s: 4, l: 'Rust', p: '2026-12-14T00:00:00Z', v: null, fs: '2026-12-20T01:00:00Z' }
 ];
 const names = (list) => list.map((r) => r.n);
@@ -330,8 +335,9 @@ test('许可证类型和证据状态可以分别筛选，互不干扰', () => {
 });
 
 test('最近发现排序：有首次发现时间的在前，基线导入在后；刚刚发现只看首次发现时间，不看星标', () => {
-  assert.deepEqual(names(E.filterAndSort(REPOS, { ...base, sort: 'found' }, ctx)), ['f/six', 'g/seven', 'a/one', 'b/two', 'c/three', 'd/four', 'e/five']);
-  assert.deepEqual(names(E.filterAndSort(REPOS, { ...base, justFound: true }, ctx)), ['f/six', 'g/seven']);
+  /* 实时合并进来的 f/six 没有首次发现时间：既不排前面，也不出现在「刚刚发现」里 */
+  assert.deepEqual(names(E.filterAndSort(REPOS, { ...base, sort: 'found' }, ctx)), ['g/seven', 'a/one', 'b/two', 'c/three', 'd/four', 'e/five', 'f/six']);
+  assert.deepEqual(names(E.filterAndSort(REPOS, { ...base, justFound: true }, ctx)), ['g/seven']);
 });
 
 test('交叉计数：语言按钮看许可证和证据，许可证看语言和证据', () => {

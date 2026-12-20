@@ -381,14 +381,15 @@ window.MITNC_I18N = {
         countsNote: '筛选计数按本页名单统计（快照加本次打开合并进来的条目），不是首屏的抽查分母。已登记的模板有 MITNC-1.0、ApacheNC-1.0、AGPLNC-1.0 三种；只有逐个文件完整匹配某个模板才落到具体类型，多许可证仓库另见「NO CLAUDE 相关项目」。'
       },
       view: {
-        foundLive: '只看有首次发现时间的条目，不看星标。本次打开新合并进来 {n} 个。',
-        foundEmpty: '这份快照里的条目都是基线导入，没有首次发现时间，本次打开也没有合并进新的仓库。',
+        foundSome: '只看有首次发现时间的条目，共 {n} 个，不看星标。',
+        foundLive: '本次打开新合并进来 {n} 个：查询到不等于发现，不算在这里。',
+        foundEmpty: '没有记录到首次发现时间。',
+        foundFiltered: '当前筛选里没有带首次发现时间的条目。',
         baselineHidden: '已隐藏 {n} 个基线导入条目。',
         visit: '随机拜访：从本次筛选里已确认存在排除条款的 {n} 个项目中抽到这一个。打开 GitHub 要你自己点。',
         visitNone: '本次筛选里没有已确认存在排除条款的项目。旧规则的关键词命中不算已确认，要等文件核验。'
       },
-      card: { evidence: '查看依据', found: '首次发现 {t}', baseline: '基线导入' },
-      card: { evidence: '查看依据', found: '首次发现 {t}', baseline: '基线导入', noStars: '星标未记录' },
+      card: { evidence: '查看依据', found: '首次发现 {t}', baseline: '基线导入', noStars: '星标未记录', live: '本次打开查到' },
       ev: {
         title: '依据 · {name}', close: '关闭',
         note: '这里只描述文件文本，不下法律结论。',
@@ -406,8 +407,9 @@ window.MITNC_I18N = {
         fix: '纠错入口', fixNote: '会打开 GitHub Issue，填好的内容会公开，提交后由人工核对。',
         template: '模板', templateVersion: '版本 {v}', templateSource: '模板来源',
         driftLabel: '版本说明',
-        drift: '模板或规则升级过：这条记录按当时的版本（规则 {v}，模板 {tv}）解释，等复查通过才会换成新版本（规则 {cv}）。',
-        effectiveNote: '最近一次检查没有完成（{reason}），下面显示的是上一次有效结论。',
+        driftTemplate: '模板 {id} 升级过：这条记录按当时的模板版本 {tv} 解释，等复查通过才会换成 {cv}。',
+        driftRule: '规则升级过：这条记录按当时的规则 {v} 解释，等复查通过才会换成 {cv}。',
+        effectiveNote: '最近一次检查没有完成（{t}，{reason}），下面整块显示的是上一次有效结论。',
         reviewEntry: '提交人工复核', reviewEntryNote: '会打开 GitHub Issue，内容已填好并会公开；只有你自己点提交才会发出。',
         history: '结论变更记录',
         reviewIssue: {
@@ -431,8 +433,9 @@ window.MITNC_I18N = {
           'no-license-file': '根目录没有许可证文件', 'too-large': '文件超过 256 KB，没有读取', 'not-text': '不是文本文件',
           'unreadable': '文件读取失败', 'not-read': '文件太多，没有读取', 'rate-limited': 'GitHub 限流，稍后重试',
           'network': '网络错误', 'bad-json': 'GitHub 返回了读不懂的内容', 'http-404': '项目不存在或当前不可访问',
-          'http-403': 'GitHub 拒绝访问', 'http-5xx': 'GitHub 返回错误'
+          'http-403': 'GitHub 拒绝访问', 'http-401': 'GitHub 拒绝了凭据（令牌过期或写错）', 'http-5xx': 'GitHub 返回错误'
         },
+        reasonUnknown: '原因未说明',
         flags: {
           'multi-license': '多许可冲突：根目录有内容不同的许可证文件，或一份文件里有多个 SPDX 标识',
           'scope-limited': '文本写明只适用于部分代码'
@@ -440,7 +443,8 @@ window.MITNC_I18N = {
         clauses: {
           'excluded-party': '排除方的定义', 'names-anthropic': '写明排除方包含 Anthropic', 'no-grant': '不向排除方授予权利的声明',
           'grant-exception': '授权例外（EXCEPT any Excluded Party）', 'flow-down': '向下传递', 'definition': '排除方定义',
-          'excluded-uses': '排除用途', 'no-pass-through': '不得转授权', 'termination': '终止与可分割性', 'disclaimer': '免责声明'
+          'excluded-uses': '排除用途', 'no-pass-through': '不得转授权', 'termination': '终止与可分割性', 'disclaimer': '免责声明',
+          'wording-differs': '排除条款的措辞和已登记写法不同（点名 Anthropic 并写明不授予权利）'
         },
         issue: {
           title: '更正证据：{name}',
@@ -479,9 +483,9 @@ window.MITNC_I18N = {
         day: '{d}：{n} 个'
       },
       typed: {
-        title: '按证据分型（第二视图）',
-        note: '这条线是每轮抽查里根目录许可证出现 NO CLAUDE 字样的仓库数，分母是当轮抽查数，和上面的 README 搜索总数不是同一个口径，所以单独画。',
-        name: '抽查中发现 NO CLAUDE 字样的仓库数',
+        title: '旧规则关键词命中（第二视图）',
+        note: '这条线是每轮抽查里根目录许可证出现 NO CLAUDE 字样的仓库数，按旧规则统计；分母是当轮抽查数，和上面的 README 搜索总数不是同一个口径，所以单独画。它不是按模板分型的结果。',
+        name: '旧规则下抽查发现 NO CLAUDE 字样的仓库数',
         rounds: '独立核验 {n} 轮',
         none: '还没有两轮以上带核验时间的独立核验历史，所以只画主线。'
       }
@@ -489,11 +493,13 @@ window.MITNC_I18N = {
     noclude: {
       no: '02++', title: 'NO CLAUDE 相关项目', sub: '按仓库去重。不同查询口径的命中数不能相加。',
       fallback: '这个视图的脚本没有加载出来。名单和趋势不受影响。',
+      noData: '数据没有加载出来：快照和发现记录都读不到，这里不显示数字。',
       found: '本站已发现 {n} 个项目',
       foundNote: '这是按仓库去重后的总数。不同查询口径的命中数不能相加，所以每个口径单独列；数据不足时只说到「本站已发现」。',
       channels: '发现口径',
       channel: {
         name: '口径', query: '查询', version: '第 {v} 版', at: '最近一次运行', count: '命中仓库', total: '接口报告总数',
+        totalNone: '未取得',
         uncovered: '未覆盖范围', uncoveredN: '{n} 个区间没取到', uncoveredNone: '没有未覆盖范围',
         incomplete: '接口报告结果不完整', never: '还没有其他口径运行过。',
         snapshot: '本站快照（旧查询）',
@@ -1435,14 +1441,15 @@ window.MITNC_I18N = {
         countsNote: 'Filter counts cover the list on this page (the snapshot plus repos merged in when you opened the page), not the sampling denominator in the hero. Three templates are registered: MITNC-1.0, ApacheNC-1.0 and AGPLNC-1.0. A concrete type is shown only when a file matches one of them in full; repos with several licenses are listed under “NO CLAUDE related projects”.'
       },
       view: {
-        foundLive: 'Only entries with a first-seen time, regardless of stars. {n} merged in when you opened the page.',
-        foundEmpty: 'Every entry in this snapshot is a baseline import with no first-seen time, and nothing new merged in when you opened the page.',
+        foundSome: 'Only entries with a first-seen time, {n} in total, regardless of stars.',
+        foundLive: '{n} merged in when you opened the page: being found by a query is not a discovery, so they are not counted.',
+        foundEmpty: 'No first-seen time has been recorded.',
+        foundFiltered: 'No entry with a first-seen time matches the current filters.',
         baselineHidden: '{n} baseline imports are hidden.',
         visit: 'Random visit: picked from the {n} entries in the current filter that are confirmed to contain an exclusion clause. Opening GitHub is up to you.',
         visitNone: 'Nothing in the current filter is confirmed to contain an exclusion clause. A keyword hit under the old rule is not a confirmation; it waits for file verification.'
       },
-      card: { evidence: 'Show evidence', found: 'first seen {t}', baseline: 'baseline import' },
-      card: { evidence: 'Show evidence', found: 'first seen {t}', baseline: 'baseline import', noStars: 'stars not recorded' },
+      card: { evidence: 'Show evidence', found: 'first seen {t}', baseline: 'baseline import', noStars: 'stars not recorded', live: 'found when you opened the page' },
       ev: {
         title: 'Evidence · {name}', close: 'Close',
         note: 'This describes the file text only. It is not a legal conclusion.',
@@ -1460,8 +1467,9 @@ window.MITNC_I18N = {
         fix: 'Report a correction', fixNote: 'Opens a GitHub issue. The prefilled text will be public, and a person checks it before anything changes.',
         template: 'Template', templateVersion: 'version {v}', templateSource: 'template source',
         driftLabel: 'Version note',
-        drift: 'The template or the rules were updated: this record is read with the versions it was checked under (rules {v}, template {tv}) and moves to the new version (rules {cv}) only after a recheck.',
-        effectiveNote: 'The latest check did not complete ({reason}); the last valid conclusion is shown below.',
+        driftTemplate: 'Template {id} was updated: this record is read with the template version {tv} it was checked under, and moves to {cv} only after a recheck.',
+        driftRule: 'The rules were updated: this record is read with the rules {v} it was checked under, and moves to {cv} only after a recheck.',
+        effectiveNote: 'The latest check did not complete ({t}, {reason}); the whole block below shows the last valid conclusion.',
         reviewEntry: 'Request manual review', reviewEntryNote: 'Opens a GitHub issue with the text prefilled. It will be public, and nothing is sent until you submit it yourself.',
         history: 'Conclusion history',
         reviewIssue: {
@@ -1485,8 +1493,9 @@ window.MITNC_I18N = {
           'no-license-file': 'no license file in the repo root', 'too-large': 'file is over 256 KB and was not read', 'not-text': 'not a text file',
           'unreadable': 'the file could not be read', 'not-read': 'too many files; not read', 'rate-limited': 'GitHub rate limit; retried later',
           'network': 'network error', 'bad-json': 'GitHub returned something unreadable', 'http-404': 'the repo does not exist or is not accessible right now',
-          'http-403': 'GitHub refused access', 'http-5xx': 'GitHub returned an error'
+          'http-403': 'GitHub refused access', 'http-401': 'GitHub rejected the credentials (token expired or wrong)', 'http-5xx': 'GitHub returned an error'
         },
+        reasonUnknown: 'reason not described',
         flags: {
           'multi-license': 'Conflicting licenses: the repo root has license files with different text, or one file carries several SPDX identifiers',
           'scope-limited': 'The text says it applies only to part of the code'
@@ -1494,7 +1503,8 @@ window.MITNC_I18N = {
         clauses: {
           'excluded-party': 'definition of the excluded party', 'names-anthropic': 'the excluded party is stated to include Anthropic', 'no-grant': 'statement that no rights are granted to the excluded party',
           'grant-exception': 'grant exception (EXCEPT any Excluded Party)', 'flow-down': 'flow-down', 'definition': 'definition of the excluded party',
-          'excluded-uses': 'excluded uses', 'no-pass-through': 'no pass-through', 'termination': 'termination and severability', 'disclaimer': 'disclaimer'
+          'excluded-uses': 'excluded uses', 'no-pass-through': 'no pass-through', 'termination': 'termination and severability', 'disclaimer': 'disclaimer',
+          'wording-differs': 'the exclusion clause is worded differently from the registered form (it names Anthropic and withholds rights)'
         },
         issue: {
           title: 'Evidence correction: {name}',
@@ -1533,9 +1543,9 @@ window.MITNC_I18N = {
         day: '{d}: {n}'
       },
       typed: {
-        title: 'By evidence type (second view)',
-        note: 'This line is the number of repos whose root license file contained the words NO CLAUDE in each sampling round. Its denominator is the number sampled that round, not the README search total above, so it is drawn separately.',
-        name: 'Repos with NO CLAUDE in the root license, per sampling round',
+        title: 'Old-rule keyword hits (second view)',
+        note: 'This line is the number of repos whose root license file contained the words NO CLAUDE in each sampling round, counted under the old rule. Its denominator is the number sampled that round, not the README search total above, so it is drawn separately. It is not a breakdown by template.',
+        name: 'Repos with NO CLAUDE in the root license under the old rule, per sampling round',
         rounds: '{n} independent verification rounds',
         none: 'There is no independent verification history with at least two rounds and check times, so only the main line is drawn.'
       }
@@ -1543,11 +1553,13 @@ window.MITNC_I18N = {
     noclude: {
       no: '02++', title: 'NO CLAUDE related projects', sub: 'Deduplicated by repo. Hit counts from different queries cannot be added up.',
       fallback: 'The script for this view did not load. The list and the trend are unaffected.',
+      noData: 'The data did not load: neither the snapshot nor the discovery records could be read, so no numbers are shown here.',
       found: 'This site has found {n} projects',
       foundNote: 'This is the total after deduplicating by repo. Hit counts from different queries cannot be added up, so each query is listed on its own; when the data is thin this page only says “this site has found”.',
       channels: 'Discovery queries',
       channel: {
         name: 'Query', query: 'Query text', version: 'version {v}', at: 'Last run', count: 'Repos hit', total: 'Total reported by the API',
+        totalNone: 'not obtained',
         uncovered: 'Uncovered range', uncoveredN: '{n} ranges not fetched', uncoveredNone: 'nothing uncovered',
         incomplete: 'the API reported incomplete results', never: 'No other query has run yet.',
         snapshot: 'Snapshot (old query)',

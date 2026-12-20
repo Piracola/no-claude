@@ -45,11 +45,6 @@
     return String(s == null ? '' : s).replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? vars[k] : m; });
   }
   function safeUrl(u) { return /^https?:\/\//i.test(String(u == null ? '' : u)) ? u : '#'; }
-  function isoSeconds(value) {
-    var d = value instanceof Date ? value : new Date(value);
-    if (Number.isNaN(d.getTime())) return '';
-    return d.toISOString().replace(/\.\d{3}Z$/, 'Z');
-  }
   function utcLabel(iso) {
     var m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(String(iso || ''));
     return m ? m[1] + ' ' + m[2] + ' UTC' : '';
@@ -94,11 +89,19 @@
     };
     var eff = effectiveOf(rec);
     if (eff && eff.status === 'template') add(eff.type);
-    var list = rec && Array.isArray(rec.fileResults) ? rec.fileResults : [];
+    /* 逐文件结论也取生效的那一份：最近一次只是临时失败时，多许可仓库的类型不能丢 */
+    var list = eff && Array.isArray(eff.fileResults) ? eff.fileResults : [];
     list.forEach(function (f) {
       if (f && f.status === 'template') add(f.type);
     });
     return out;
+  }
+
+  /* 筛选和计数用的类型清单：多许可仓库按逐文件匹配列出多个；没有模板匹配时退回主记录的类型 */
+  function typeKeysOf(rec) {
+    var ts = typesOf(rec);
+    if (ts.length) return ts;
+    return [typeOf(rec) || 'unknown'];
   }
 
   function hasKeyword(status) { return status === 'keyword' || status === 'clause' || status === 'template'; }
@@ -108,14 +111,12 @@
     return repo && repo.id != null ? 'id:' + repo.id : 'name:' + nameKey(repo && repo.n);
   }
 
-  /* firstSeenAt 缺省就是基线导入：存量条目不计入当日新增 */
+  /* firstSeenAt 缺省就是基线导入：存量条目不计入当日新增。
+     来源按顺序：快照自带的 fs → 登记簿顶层的 firstSeen（核验脚本写的）→ 发现记录里的 firstSeenAt（发现渠道写的）。 */
   function firstSeenOf(repo) {
     var fs = repo && repo.fs;
     if (typeof fs === 'string' && ISO_SECONDS.test(fs)) return fs;
-    /* 核验脚本把首次发现时间写进 data/verification.js 的 firstSeen；只有标成「新发现」的才算新增 */
-    var map = seenMap();
-    if (!map || !repo) return null;
-    var e = map[repoKey(repo)];
+    var e = seenEntry(repo);
     return e && e.kind === 'discovered' ? e.at : null;
   }
 
@@ -123,9 +124,7 @@
   function firstSeenKindOf(repo) {
     var fs = repo && repo.fs;
     if (typeof fs === 'string' && ISO_SECONDS.test(fs)) return 'discovered';
-    var map = seenMap();
-    if (!map || !repo) return null;
-    var e = map[repoKey(repo)];
+    var e = seenEntry(repo);
     return e ? e.kind : null;
   }
 
@@ -145,6 +144,38 @@
       seenCache = { src: reg, map: out };
     }
     return seenCache.map;
+  }
+
+  /* 发现渠道写进 data/discovery.js 的 firstSeenAt：发现记录里的仓库同样算新发现 */
+  var discCache = { src: null, map: null };
+  function discoverySeenMap() {
+    var d = root.MITNC_DISCOVERY;
+    if (!d || typeof d !== 'object') return null;
+    if (discCache.src !== d) {
+      var out = {};
+      (Array.isArray(d.repos) ? d.repos : []).forEach(function (r) {
+        if (!r || typeof r.n !== 'string' || !r.n) return;
+        if (!ISO_SECONDS.test(String(r.firstSeenAt || ''))) return;
+        /* 快照里的条目可能没有编号：编号和 owner/repo 两种键都记上 */
+        var entry = { at: r.firstSeenAt, kind: 'discovered' };
+        [repoKey(r), 'name:' + nameKey(r.n)].forEach(function (k) { if (!out[k]) out[k] = entry; });
+      });
+      discCache = { src: d, map: out };
+    }
+    return discCache.map;
+  }
+
+  /* 登记簿优先，发现记录其次；两个数据文件都没有就当作没记过 */
+  function seenEntry(repo) {
+    if (!repo) return null;
+    /* 实时合并会给快照条目补上编号：编号键和 owner/repo 键都要查 */
+    var keys = [repoKey(repo), 'name:' + nameKey(repo && repo.n)];
+    var reg = seenMap();
+    var disc = discoverySeenMap();
+    var i;
+    for (i = 0; i < keys.length; i++) if (reg && reg[keys[i]]) return reg[keys[i]];
+    for (i = 0; i < keys.length; i++) if (disc && disc[keys[i]]) return disc[keys[i]];
+    return null;
   }
 
   /* ---------- 核验记录 ---------- */
@@ -230,20 +261,15 @@
     };
   }
 
-  /* 结论变更历史：保留被替换掉的旧结论，各自带着当时的模板版本和规则版本 */
+  /* 结论变更历史：保留被替换掉的旧结论，各自带着当时的模板版本和规则版本。
+     字段和记录一样（少了 history 和 transient），这样最近一次只是临时失败时，可以直接拿它整块显示。 */
   function normalizeHistory(raw) {
     if (!raw || typeof raw !== 'object') return null;
     if (STATUSES.indexOf(raw.status) < 0 || raw.status === 'unconfirmed') return null;
-    return {
-      checkedAt: ISO_SECONDS.test(String(raw.checkedAt || '')) ? raw.checkedAt : '',
-      status: raw.status,
-      type: TYPES.indexOf(raw.type) >= 0 ? raw.type : 'unknown',
-      templateId: str(raw.templateId, 40) || null,
-      templateVersion: str(raw.templateVersion, 20) || null,
-      commit: COMMIT_RE.test(String(raw.commit || '')) ? raw.commit : '',
-      methodVersion: str(raw.methodVersion, 20),
-      reason: str(raw.reason, 40) || null
-    };
+    var one = normalizeRecord(Object.assign({}, raw, { history: [], transient: false }));
+    if (!one) return null;
+    delete one.history;
+    return one;
   }
 
   function indexRecords(data) {
@@ -285,7 +311,8 @@
       ot: str(owner.type, 20),
       t: Array.isArray(item.topics) ? item.topics.slice(0, 40) : [],
       v: null,
-      fs: isoSeconds(nowIso) || null,
+      /* 实时查询到不等于发现事件：不写首次发现时间，卡片上标「本次打开查到」 */
+      fs: null,
       live: true
     };
   }
@@ -347,7 +374,7 @@
     if (f.justFound && !firstSeenOf(repo)) return false;
     if (f.lang && f.lang !== 'ALL' && ctx.langOf(repo) !== f.lang) return false;
     if (!passQuery(repo, str(f.q).trim().toLowerCase())) return false;
-    if (f.license && f.license !== 'ALL' && typeOf(repo.ev) !== f.license) return false;
+    if (f.license && f.license !== 'ALL' && typeKeysOf(repo.ev).indexOf(f.license) < 0) return false;
     if (f.evStatus && f.evStatus !== 'ALL' && statusOf(repo, repo.ev) !== f.evStatus) return false;
     return true;
   }
@@ -381,15 +408,16 @@
       if (f.justFound && !firstSeenOf(r)) return;
       if (!passQuery(r, q)) return;
       var okLang = !f.lang || f.lang === 'ALL' || ctx.langOf(r) === f.lang;
-      var st = statusOf(r, r.ev), ty = typeOf(r.ev);
-      var okLic = !f.license || f.license === 'ALL' || ty === f.license;
+      var st = statusOf(r, r.ev), keys = typeKeysOf(r.ev);
+      var okLic = !f.license || f.license === 'ALL' || keys.indexOf(f.license) >= 0;
       var okEv = !f.evStatus || f.evStatus === 'ALL' || st === f.evStatus;
       if (okLic && okEv) {
         var l = ctx.langOf(r);
         langs[l] = (langs[l] || 0) + 1;
         if (okLang) all++;
       }
-      if (okLang && okEv) license[ty] = (license[ty] || 0) + 1;
+      /* 多许可仓库在每个匹配的类型里各算一次；「全部」仍然只算一次 */
+      if (okLang && okEv) keys.forEach(function (k) { license[k] = (license[k] || 0) + 1; });
       if (okLang && okLic) evidence[st] = (evidence[st] || 0) + 1;
       /* 「全部」也按其他条件数：选了关键词后，许可证下拉的「全部」就是关键词命中的条数 */
       if (okLang && okEv) license.ALL = (license.ALL || 0) + 1;
@@ -534,6 +562,31 @@
   var KEYWORD_RE = /no\s+claude/i;
   var NO_GRANT_RE = new RegExp(GENERIC_CLAUSES['no-grant'].source, 'i');
 
+  /* 明确点名 Anthropic 并写明不授予权利：措辞不一定用 Excluded Party，但确实是排除条款。
+     只认同一句里「不授予 / 排除 / 保留权利」直接指向 Anthropic 的写法，
+     「与 Anthropic 无关」「Anthropic 是商标」这类句子不算。 */
+  var DIRECT_EXCLUSION = [
+    /(?:no|not|never)\s+(?:license|permission|right|rights)\b[^.;]{0,160}?\b(?:granted|given|provided|conveyed|extended|available)\b[^.;]{0,120}?\bto\b[^.;]{0,80}?anthropic/i,
+    /anthropic[^.;]{0,160}?\b(?:is|are|shall|will|may|must)\s+(?:not|never)\s+(?:be\s+)?(?:granted|given|provided|licensed|permitted|entitled|allowed)\b/i,
+    /anthropic[^.;]{0,160}?\b(?:may|must|shall|will)\s+not\s+(?:use|copy|modify|distribute|exploit|exercise)\b/i,
+    /(?:may|must|shall|will)\s+not\s+be\s+(?:used|copied|modified|distributed|licensed|exploited)\b[^.;]{0,120}?\bby\b[^.;]{0,80}?anthropic/i,
+    /anthropic[^.;]{0,160}?\b(?:is|are)\s+(?:excluded|prohibited|barred)\s+from\b/i,
+    /all\s+rights[^.;]{0,80}?reserved\s+against[^.;]{0,120}?anthropic/i,
+    /(?:license|grant|rights?)\b[^.;]{0,160}?\b(?:does|do)\s+not\s+(?:apply|extend)\b[^.;]{0,120}?\bto\b[^.;]{0,80}?anthropic/i
+  ];
+
+  function directExclusionOf(flat) {
+    for (var i = 0; i < DIRECT_EXCLUSION.length; i++) {
+      var m = DIRECT_EXCLUSION[i].exec(flat);
+      if (!m) continue;
+      /* 排除的是 Anthropic 的竞争对手，或者只是商标、名称的使用权：都不算排除条款 */
+      var around = flat.slice(m.index, m.index + m[0].length + 60);
+      if (/competitor|rival|trademark|trade\s+name|service\s+mark|\blogo\b/i.test(around)) continue;
+      return { index: m.index, length: m[0].length };
+    }
+    return null;
+  }
+
   function missingOf(markers, lower) {
     return Object.keys(markers).filter(function (id) { return !markers[id].test(lower); });
   }
@@ -553,6 +606,16 @@
     if (!m) return '';
     var start = Math.max(0, m.index - 80);
     var end = Math.min(flat.length, m.index + m[0].length + 160);
+    var cut = flat.slice(start, end);
+    if (cut.length > MAX_SNIPPET) cut = cut.slice(0, MAX_SNIPPET);
+    return (start > 0 ? '\u2026' : '') + cut + (end < flat.length ? '\u2026' : '');
+  }
+
+  /* 命中位置已知时直接按位置截片段（措辞不同的排除条款用） */
+  function extractAround(flat, m) {
+    if (!m) return '';
+    var start = Math.max(0, m.index - 80);
+    var end = Math.min(flat.length, m.index + m.length + 160);
     var cut = flat.slice(start, end);
     if (cut.length > MAX_SNIPPET) cut = cut.slice(0, MAX_SNIPPET);
     return (start > 0 ? '\u2026' : '') + cut + (end < flat.length ? '\u2026' : '');
@@ -641,6 +704,9 @@
     out.keyword = KEYWORD_RE.test(flat);
     var genericMissing = missingOf(GENERIC_CLAUSES, lower);
     out.clause = genericMissing.length === 0;
+    /* 措辞不同的排除条款：点名 Anthropic 并写明不授予权利，只是没用 Excluded Party 这个说法 */
+    var direct = out.clause ? null : directExclusionOf(flat);
+    if (direct) out.clause = true;
 
     if (!out.keyword && !out.clause) { out.status = 'readme'; return out; }
 
@@ -654,7 +720,7 @@
     }
 
     out.status = 'clause';
-    out.snippet = extractSnippet(text, 'clause');
+    out.snippet = direct ? extractAround(flat, direct) : extractSnippet(text, 'clause');
     var matched = null;
     templates.forEach(function (t) {
       if (matched) return;
@@ -678,6 +744,11 @@
     if (same) {
       out.missing = missingOf(same.clauses, lower);
       if (out.missing.length) out.needsReview = true;
+    }
+    if (direct) {
+      /* 和已登记写法不同：按「其他 NO CLAUDE 变体」归类并转人工复核 */
+      out.missing = out.missing.concat(genericMissing).concat(['wording-differs']).filter(function (m, i, a) { return a.indexOf(m) === i; });
+      out.needsReview = true;
     }
     if (near) out.diff = lineDiff(near, text);
     if (out.flags.length) {
@@ -723,11 +794,10 @@
     var T = (ctx.T && ctx.T.list) || {};
     var C = T.card || {};
     var status = statusOf(repo, repo.ev);
-    var type = typeOf(repo.ev);
-    /* 多许可仓库可以带多个类型；没带就按主记录的类型画一张 */
-    var types = ctx.types && ctx.types.length ? ctx.types : (type !== 'unknown' ? [type] : []);
+    /* 多许可仓库按逐文件匹配画多个类型徽章；没有模板匹配时按主记录的类型画一张 */
+    var types = ctx.types && ctx.types.length ? ctx.types : typeKeysOf(repo.ev).filter(function (t) { return t !== 'unknown'; });
     var found = firstSeenOf(repo);
-    var foundText = found ? tpl(C.found, { t: ctx.timeLabel(found) }) : C.baseline;
+    var foundText = found ? tpl(C.found, { t: ctx.timeLabel(found) }) : (repo.live ? C.live : C.baseline);
     return '<article class="card" data-key="' + esc(repoKey(repo)) + '">' +
       '<span class="c-top">' + (ctx.rank != null ? '<span class="c-rank">#' + esc(ctx.rank) + '</span>' : '<span></span>') +
         '<span>' + esc(tpl(T.pushed, { t: ctx.timeLabel(repo.p) })) + '</span></span>' +
@@ -780,7 +850,14 @@
     if (rec.status === 'clause') return tpl(R.clause, base);
     if (rec.status === 'keyword') return tpl(R.keyword, base);
     if (rec.status === 'readme') return tpl(R.readme, base);
-    return tpl(R.failed, { v: base.v, reason: (E.reasons && E.reasons[rec.reason]) || rec.reason || '-' });
+    return tpl(R.failed, { v: base.v, reason: reasonText(T, rec.reason) });
+  }
+
+  /* 失败原因只显示文案里有的说明；不认识的码给一句通用说明，不把原始码摆到页面上 */
+  function reasonText(T, reason) {
+    var E = (T && T.list && T.list.ev) || {};
+    var R = E.reasons || {};
+    return R[reason] || E.reasonUnknown || '-';
   }
 
   /* 登记簿里的模板：给依据里显示版本和来源链接；没有登记簿时只显示记录里的标识 */
@@ -805,7 +882,11 @@
     var tplDrift = !!(rec.templateId && rec.templateVersion && cur !== rec.templateVersion);
     var ruleDrift = !!(rec.methodVersion && rec.methodVersion !== METHOD_VERSION);
     if (!tplDrift && !ruleDrift) return '';
-    return tpl(E.drift, { v: rec.methodVersion || '-', tv: rec.templateVersion || '-', cv: METHOD_VERSION });
+    /* 模板漂移只说模板版本，规则漂移才说规则版本：不把没漂移的那一项写成新版本 */
+    var parts = [];
+    if (tplDrift) parts.push(tpl(E.driftTemplate, { id: rec.templateId, tv: rec.templateVersion, cv: cur || '-' }));
+    if (ruleDrift) parts.push(tpl(E.driftRule, { v: rec.methodVersion, cv: METHOD_VERSION }));
+    return parts.join(' ');
   }
 
   function registrySummary() {
@@ -848,50 +929,52 @@
     var T = (ctx.T && ctx.T.list) || {};
     var E = T.ev || {};
     var rec = repo.ev || null;
+    /* 最近一次只是临时失败时，整块都显示上一次有效结论，不把两次记录拼在一起 */
+    var eff = effectiveOf(rec) || rec;
     var status = statusOf(repo, rec);
-    var type = typeOf(rec);
+    var types = typesOf(rec);
     var none = esc(E.notRecorded);
     var html = '<h3 class="ev-title" id="evTitle">' + esc(tpl(E.title, { name: repo.n })) + '</h3>';
     html += '<p class="ev-note">' + esc(E.note) + '</p>';
-    if (rec && effectiveOf(rec) !== rec) {
-      html += '<p class="ev-note ev-effective">' + esc(tpl(E.effectiveNote, { reason: (E.reasons && E.reasons[rec.reason]) || rec.reason || '-' })) + '</p>';
+    if (rec && eff !== rec) {
+      html += '<p class="ev-note ev-effective">' + esc(tpl(E.effectiveNote, { t: utcLabel(rec.checkedAt) || '-', reason: reasonText(ctx.T, rec.reason) })) + '</p>';
     }
     html += '<dl class="ev-list">';
     html += row(E.status, '<span class="ev-status ev-' + esc(status) + '">' + esc(statusText(ctx.T, status)) + '</span>');
-    html += row(E.type, esc(typeText(ctx.T, type)));
-    if (rec && rec.templateId) html += row(E.template, templateRow(rec, ctx.T));
-    var drift = driftNote(rec, ctx.T);
+    html += row(E.type, esc(types.length ? types.map(function (t) { return typeText(ctx.T, t); }).join('、') : typeText(ctx.T, typeOf(rec))));
+    if (eff && eff.templateId) html += row(E.template, templateRow(eff, ctx.T));
+    var drift = driftNote(eff, ctx.T);
     if (drift) html += row(E.driftLabel, '<span class="ev-drift">' + esc(drift) + '</span>');
 
-    var file = rec ? rec.file : str(repo.legacyFile);
+    var file = eff ? eff.file : str(repo.legacyFile);
     if (file) {
-      html += row(E.file, '<code>' + esc(file) + '</code>' + (!rec && E.legacyFile ? '<span class="ev-dim">' + esc(E.legacyFile) + '</span>' : ''));
+      html += row(E.file, '<code>' + esc(file) + '</code>' + (!eff && E.legacyFile ? '<span class="ev-dim">' + esc(E.legacyFile) + '</span>' : ''));
     } else {
       html += row(E.file, none);
     }
-    html += row(E.snippet, rec && rec.snippet ? '<pre class="ev-snippet">' + esc(rec.snippet) + '</pre>' : none);
-    html += row(E.checkedAt, rec && rec.checkedAt ? esc(utcLabel(rec.checkedAt)) : none);
-    html += row(E.rule, esc(ruleText(ctx.T, repo, rec)));
+    html += row(E.snippet, eff && eff.snippet ? '<pre class="ev-snippet">' + esc(eff.snippet) + '</pre>' : none);
+    html += row(E.checkedAt, eff && eff.checkedAt ? esc(utcLabel(eff.checkedAt)) : none);
+    html += row(E.rule, esc(ruleText(ctx.T, repo, eff)));
 
-    var link = file ? permalink(repo, rec ? rec.commit : '', file) : '';
-    if (link && rec && rec.commit) {
-      html += row(E.permalink, '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(rec.commit.slice(0, 7) + '/' + file) + ' \u2197</a>');
+    var link = file ? permalink(repo, eff ? eff.commit : '', file) : '';
+    if (link && eff && eff.commit) {
+      html += row(E.permalink, '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(eff.commit.slice(0, 7) + '/' + file) + ' \u2197</a>');
     } else if (link) {
       html += row(E.permalink, '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(file) + ' \u2197</a><span class="ev-dim">' + esc(E.permalinkHead) + '</span>');
     } else {
       html += row(E.permalink, none);
     }
 
-    if (rec && rec.files && rec.files.length > 1) html += row(E.files, esc(rec.files.join(', ')));
+    if (eff && eff.files && eff.files.length > 1) html += row(E.files, esc(eff.files.join(', ')));
 
-    if (rec && rec.needsReview) {
-      var why = rec.flags.map(function (f) { return (E.flags && E.flags[f]) || f; })
-        .concat(rec.missing.map(function (m) { return tpl(E.missing, { clause: (E.clauses && E.clauses[m]) || m }); }));
+    if (eff && eff.needsReview) {
+      var why = eff.flags.map(function (f) { return (E.flags && E.flags[f]) || f; })
+        .concat(eff.missing.map(function (m) { return tpl(E.missing, { clause: (E.clauses && E.clauses[m]) || m }); }));
       html += row(E.review, '<strong class="ev-review">' + esc(E.reviewNote) + '</strong>' + (why.length ? '<ul class="ev-why">' + why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' : ''));
     }
 
-    if (rec && rec.diff && (rec.diff.missing || rec.diff.extra)) {
-      var D = rec.diff;
+    if (eff && eff.diff && (eff.diff.missing || eff.diff.extra)) {
+      var D = eff.diff;
       var big = D.missing + D.extra > 8;
       html += row(E.diff, '<span>' + esc(tpl(big ? E.diffBig : E.diffSmall, { template: D.template, missing: D.missing, extra: D.extra })) + '</span>' +
         (D.missingLines.length ? '<ul class="ev-lines">' + linesHtml(D.missingLines, 'miss') + '</ul>' : '') +
@@ -901,12 +984,11 @@
 
     var found = firstSeenOf(repo);
     /* 没有匹配到已登记模板的项目转人工复核：只给预填好的 Issue 链接，提交由用户自己点 */
-    var eff = effectiveOf(rec);
-    if (rec && ((eff && (eff.status === 'keyword' || eff.status === 'clause')) || rec.needsReview)) {
-      html += '<p class="ev-review-entry"><a class="ev-review-link" href="' + esc(reviewUrl(repo, rec, ctx.T)) + '" target="_blank" rel="noopener noreferrer">' + esc(E.reviewEntry) + ' \u2197</a><span class="ev-dim">' + esc(E.reviewEntryNote) + '</span></p>';
+    if (rec && ((eff && (eff.status === 'keyword' || eff.status === 'clause' || eff.needsReview)) || rec.needsReview)) {
+      html += '<p class="ev-review-entry"><a class="ev-review-link" href="' + esc(reviewUrl(repo, eff, ctx.T)) + '" target="_blank" rel="noopener noreferrer">' + esc(E.reviewEntry) + ' \u2197</a><span class="ev-dim">' + esc(E.reviewEntryNote) + '</span></p>';
     }
     html += '<h4 class="ev-sub">' + esc(E.events) + '</h4><dl class="ev-list">';
-    html += row(E.firstSeen, found ? esc(utcLabel(found)) : esc(T.card ? T.card.baseline : ''));
+    html += row(E.firstSeen, found ? esc(utcLabel(found)) : esc(repo.live ? (T.card ? T.card.live : '') : (T.card ? T.card.baseline : '')));
     html += row(E.lastPush, repo.p ? esc(utcLabel(repo.p)) : none);
     html += row(E.adopted, esc(E.adoptedNone));
     html += '</dl>';
@@ -921,7 +1003,7 @@
       html += '</ul>';
     }
 
-    html += '<p class="ev-fix"><a class="ev-fix-link" href="' + esc(issueUrl(repo, rec, ctx.T)) + '" target="_blank" rel="noopener noreferrer">' + esc(E.fix) + ' \u2197</a><span class="ev-dim">' + esc(E.fixNote) + '</span></p>';
+    html += '<p class="ev-fix"><a class="ev-fix-link" href="' + esc(issueUrl(repo, eff, ctx.T)) + '" target="_blank" rel="noopener noreferrer">' + esc(E.fix) + ' \u2197</a><span class="ev-dim">' + esc(E.fixNote) + '</span></p>';
     return html;
   }
 
@@ -1094,9 +1176,15 @@
     if (note) {
       var text = '';
       if (state.justFound) {
-        var base = (state.repos || []).filter(function (r) { return !firstSeenOf(r); }).length;
-        var live = (state.repos || []).filter(function (r) { return !!r.live; }).length;
-        text = live ? tpl(V.foundLive, { n: fmt(live) }) : V.foundEmpty;
+        /* 说明里的数字要和列表里实际显示的条数一致：登记簿和发现记录里的新发现、实时合并、基线导入分开数 */
+        var all = state.repos || [];
+        var shown = filterAndSort(all, state, ctx).length;
+        var live = all.filter(function (r) { return !!r.live; }).length;
+        var base = all.filter(function (r) { return !r.live && !firstSeenOf(r); }).length;
+        /* 列表为空也可能是被筛选掉的：有首次发现时间的条目存在时不能说「没有记录到」 */
+        var anyFound = all.some(function (r) { return !!firstSeenOf(r); });
+        text = shown ? tpl(V.foundSome, { n: fmt(shown) }) : (anyFound ? V.foundFiltered : V.foundEmpty);
+        if (live) text += ' ' + tpl(V.foundLive, { n: fmt(live) });
         if (base) text += ' ' + tpl(V.baselineHidden, { n: fmt(base) });
       } else if (state.spot && !state.spot.key) {
         text = V.visitNone;
@@ -1133,6 +1221,7 @@
     legacyStatus: legacyStatus, statusOf: statusOf, typeOf: typeOf,
     hasKeyword: hasKeyword, isConfirmed: isConfirmed, repoKey: repoKey, firstSeenOf: firstSeenOf, firstSeenKindOf: firstSeenKindOf,
     effectiveOf: effectiveOf, typesOf: typesOf,
+    typeKeysOf: typeKeysOf,
     normalizeRecord: normalizeRecord, indexRecords: indexRecords, recordFor: recordFor,
     liveRepo: liveRepo, buildIndex: buildIndex, mergeLive: mergeLive,
     matches: matches, sortRepos: sortRepos, filterAndSort: filterAndSort, facets: facets,

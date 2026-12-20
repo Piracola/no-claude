@@ -277,29 +277,37 @@ export async function run(input) {
   log('区间划分：覆盖 ' + plan.ranges.length + ' 个，未覆盖 ' + plan.uncovered.length + ' 个' + (plan.incomplete ? '，接口报告结果不完整' : ''));
 
   const items = [];
+  const covered = [];
+  const uncovered = plan.uncovered.slice();
   for (const r of plan.ranges) {
     const q = queryFor(channel, r);
+    let ok = true, reason = null;
     for (let page = 1; page <= MAX_PAGES; page++) {
       const got = await search(q, page);
-      if (!got.ok) { log('取结果失败（' + got.reason + '）：' + q); break; }
+      if (!got.ok) { log('取结果失败（' + got.reason + '）：' + q); ok = false; reason = got.reason; break; }
       got.items.forEach(function (it) { const n = normalizeItem(it); if (n) items.push(n); });
       if (got.items.length < PER_PAGE) break;
       if (delay) await sleep(delay);
     }
+    /* 取结果页失败：这个区间不能算已覆盖，记进未覆盖范围 */
+    if (ok) covered.push(r);
+    else uncovered.push(Object.assign({}, r, { reason: reason || 'unknown' }));
   }
 
   const at = isoSeconds(now());
-  const totalCount = plan.ranges.reduce(function (sum, r) { return sum + (Number.isInteger(r.total) ? r.total : 0); }, 0);
+  log('取结果：覆盖 ' + covered.length + ' 个区间，未覆盖 ' + uncovered.length + ' 个' + (plan.incomplete ? '，接口报告结果不完整' : ''));
+  /* 一个已覆盖区间都没有（被限流、预算用完）时不写总数：0 会被读成「接口报告 0 条」 */
+  const totalCount = covered.length ? covered.reduce(function (sum, r) { return sum + (Number.isInteger(r.total) ? r.total : 0); }, 0) : null;
   const next = mergeChannel(prev, channel.id, items, {
     at: at, totalCount: totalCount, fetched: items.length,
-    ranges: plan.ranges, uncovered: plan.uncovered, incomplete: plan.incomplete
+    ranges: covered, uncovered: uncovered, incomplete: plan.incomplete
   });
-  if (input.dryRun === true) return { ok: true, changed: true, dryRun: true, added: next.added, fetched: items.length, ranges: plan.ranges, uncovered: plan.uncovered, calls: calls };
+  if (input.dryRun === true) return { ok: true, changed: true, dryRun: true, added: next.added, fetched: items.length, ranges: covered, uncovered: uncovered, calls: calls };
   writeAtomically(io, DISCOVERY_FILE, serializeDiscovery(next, eolOf(src)), [function (back) {
     const bad = validateDiscovery(parseDiscovery(back));
     if (bad.length) throw new Error('新发现记录没通过校验：' + bad.join('；'));
   }]);
-  return { ok: true, changed: true, added: next.added, fetched: items.length, ranges: plan.ranges, uncovered: plan.uncovered, calls: calls };
+  return { ok: true, changed: true, added: next.added, fetched: items.length, ranges: covered, uncovered: uncovered, calls: calls };
 }
 
 /* ---------- 发布前检查 ---------- */

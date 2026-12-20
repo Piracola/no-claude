@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import evidence from '../js/evidence.js';
 import { parseSnapshot, computeEvidence } from '../.github/scripts/update-total.mjs';
-import { parseRegister, REGISTER_FILE, LEGACY_FILE } from '../.github/scripts/verify-licenses.mjs';
+import { parseRegister, validateRegister, REGISTER_FILE, LEGACY_FILE } from '../.github/scripts/verify-licenses.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = (rel) => fs.readFileSync(new URL(rel, root), 'utf8');
@@ -17,50 +17,92 @@ const css = read('css/trend.css');
 const ctx = { T: I18N.zh, rank: 1, langOf: (r) => r.l || '未标注', timeLabel: (iso) => (iso ? 'T' : '') };
 const count = (s, re) => (s.match(re) || []).length;
 
-test('T05：第 5 节固定数据能在本地快照上复算：500 / 459 / 222 / 41 / 867', () => {
-  const repos = SNAP.repos.map((r) => Object.assign({}, r, { ev: E.recordFor(E.indexRecords(parseRegister(read(REGISTER_FILE))), r) }));
+test('T05：快照自带的抽查口径能在本地复算；登记簿有没有核验数据都不影响这些不变量', () => {
+  const register = parseRegister(read(REGISTER_FILE));
+  const index = E.indexRecords(register);
+  const repos = SNAP.repos.map((r) => Object.assign({}, r, { ev: E.recordFor(index, r) }));
   const by = {};
   repos.forEach((r) => { const s = E.statusOf(r, r.ev); by[s] = (by[s] || 0) + 1; });
-  assert.deepEqual(by, { keyword: 459, unconfirmed: 41, unchecked: 867 });
-  assert.equal(repos.filter((r) => E.typeOf(r.ev) !== 'unknown').length, 0, '没有核验记录时类型一律未知');
-  const owners = new Set(repos.filter((r) => r.v === 1).map((r) => r.n.split('/')[0].toLowerCase()));
-  assert.equal(owners.size, 222);
+  /* 没有核验记录的条目：状态由快照的 v 字段决定 */
+  repos.forEach((r) => {
+    if (r.ev) return;
+    assert.equal(E.statusOf(r, r.ev), r.v === 1 ? 'keyword' : (r.v === 0 ? 'unconfirmed' : 'unchecked'), r.n);
+  });
+  /* 状态分布的总和等于快照条目数，每一项都是已知状态 */
+  assert.equal(Object.keys(by).reduce((sum, k) => sum + by[k], 0), SNAP.repos.length);
+  Object.keys(by).forEach((k) => assert.ok(E.STATUSES.includes(k), k));
+  /* 快照里 v===1 的条数仍然等于快照自己记的关键词命中数 */
+  const v1 = SNAP.repos.filter((r) => r.v === 1).length;
+  const v0 = SNAP.repos.filter((r) => r.v === 0).length;
+  const vNull = SNAP.repos.filter((r) => r.v == null).length;
+  assert.equal(v1, SNAP.evidence.keywordMatches);
+  /* 类型只会是已知的五种；登记簿为空时一律未知 */
+  repos.forEach((r) => assert.ok(E.TYPES.includes(E.typeOf(r.ev)), r.n));
+  if (index.count === 0) {
+    assert.equal(repos.filter((r) => E.typeOf(r.ev) !== 'unknown').length, 0, '没有核验记录时类型一律未知');
+  }
+  const owners = new Set(SNAP.repos.filter((r) => r.v === 1).map((r) => r.n.split('/')[0].toLowerCase()));
   const ev = computeEvidence(SNAP.repos, SNAP.evidence);
-  assert.deepEqual([ev.sampleSize, ev.checked, ev.keywordMatches, ev.ownerCount, ev.unconfirmed, ev.unchecked], [1367, 500, 459, 222, 41, 867]);
+  assert.equal(ev.sampleSize, SNAP.repos.length);
+  assert.equal(ev.keywordMatches, v1);
+  assert.equal(ev.checked, v1 + v0);
+  assert.equal(ev.unconfirmed, v0);
+  assert.equal(ev.unchecked, vNull);
+  assert.equal(ev.ownerCount, owners.size);
+  /* 重算出来的口径和快照里存着的一致 */
+  assert.equal(SNAP.evidence.sampleSize, ev.sampleSize);
+  assert.equal(SNAP.evidence.checked, ev.checked);
+  assert.equal(SNAP.evidence.keywordMatches, ev.keywordMatches);
+  assert.equal(SNAP.evidence.ownerCount, ev.ownerCount);
+  assert.equal(SNAP.evidence.unconfirmed, ev.unconfirmed);
+  assert.equal(SNAP.evidence.unchecked, ev.unchecked);
   /* 抽查口径只认快照自带的 evidence，实时合并进来的仓库不参与 */
   assert.ok(app.includes('state.evidence = readEvidence(SNAP);'));
 });
 
-test('T05：真实快照的 1,367 张卡片里，只有 459 张关键词命中盖章；867 张未检查的没有印章，也没有误导文字', () => {
-  let stamps = 0, buttons = 0;
+test('T05：每张卡片恰好一个「查看依据」按钮；印章只出现在关键词、排除条款或模板匹配的卡片上', () => {
+  const index = E.indexRecords(parseRegister(read(REGISTER_FILE)));
+  let stamps = 0, keyword = 0, buttons = 0;
   SNAP.repos.forEach((r) => {
-    const card = E.cardHtml(r, ctx);
+    const repo = Object.assign({}, r, { ev: E.recordFor(index, r) });
+    const status = E.statusOf(repo, repo.ev);
+    if (E.hasKeyword(status)) keyword++;
+    const card = E.cardHtml(repo, ctx);
     if (card.includes('class="stamp"')) {
       stamps++;
-      assert.equal(r.v, 1, r.n);
+      assert.ok(E.hasKeyword(status), r.n + ' 不该盖章：' + status);
     } else {
-      assert.notEqual(r.v, 1, r.n);
-      assert.ok(card.includes('未检查') || card.includes('检查未确认'), r.n);
+      assert.ok(!E.hasKeyword(status), r.n + ' 该盖章：' + status);
+      assert.ok(card.includes('c-badge no'), r.n);
     }
-    assert.ok(!card.includes('已核实') && !card.includes('已采用') && !card.includes('MITNC</span>'), r.n);
+    assert.ok(!card.includes('已核实') && !card.includes('已采用'), r.n);
     buttons += count(card, /<button/g);
     const anchors = card.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) || [];
     anchors.forEach((a) => assert.ok(!/<button/.test(a), r.n + ' 链接里套了按钮'));
   });
-  assert.equal(stamps, 459);
-  assert.equal(buttons, 1367);
+  /* 盖章数等于带关键词的条数，按钮数等于条目数：不写死具体数字 */
+  assert.equal(stamps, keyword);
+  assert.equal(buttons, SNAP.repos.length);
 });
 
-test('核验记录文件是空登记簿：没有把任何核验结果写进仓库', () => {
+test('核验记录文件的结构合法：每条记录都能归一化、键和内容对得上；旧抽查索引只搬文件名', () => {
   const reg = parseRegister(read(REGISTER_FILE));
   assert.equal(reg.schema, 1);
   assert.equal(reg.methodVersion, E.METHOD_VERSION);
-  assert.equal(reg.generatedAt, null);
-  assert.deepEqual(reg.records, {});
-  assert.equal(E.indexRecords(reg).count, 0);
-  /* 旧抽查索引只是文件名的搬运，不含结论 */
+  assert.ok(reg.generatedAt === null || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(String(reg.generatedAt)));
+  /* 登记簿有没有数据都行：逐条检查结构，不写死「必须是空的」 */
+  assert.deepEqual(validateRegister(reg), []);
+  const index = E.indexRecords(reg);
+  assert.equal(index.count, Object.keys(reg.records).length);
+  Object.keys(reg.records).forEach((k) => {
+    const rec = E.normalizeRecord(reg.records[k]);
+    assert.ok(rec, k);
+    assert.equal(E.repoKey({ id: rec.id, n: rec.n }), k);
+  });
+  /* 旧抽查索引只是文件名的搬运，不含结论；条数跟着 data/verified.json 走 */
   const legacy = JSON.parse(read(LEGACY_FILE).replace(/^window\.MITNC_LEGACY_CHECK = /, '').replace(/;\s*$/, ''));
-  assert.equal(Object.keys(legacy.records).length, 459);
+  const verified = JSON.parse(read('data/verified.json'));
+  assert.equal(Object.keys(legacy.records).length, verified.filter((e) => e && e.verified === true && typeof e.file === 'string' && e.file).length);
   Object.values(legacy.records).forEach((v) => assert.deepEqual(Object.keys(v), ['file']));
 });
 

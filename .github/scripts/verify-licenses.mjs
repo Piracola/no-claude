@@ -15,6 +15,7 @@
 // 模板登记簿在 js/licenses.js：核验结果记模板标识、模板版本、规则版本和被检查文件的提交。
 // 模板或规则升级后，旧记录保留当时的版本号，不回写成新版本；版本对不上的记录会排进复查。
 // 写文件：data/verification.js（核验记录、首次发现时间）和 data/legacy-check.js（由 data/verified.json 生成，内容不变就不重写）。
+// 凭据错误（401 或非限流 403）不是仓库的事实：不写任何记录、不覆盖已有结论，本轮停止并以非零退出码结束。
 // 令牌只放在请求头里，不写进任何文件或日志。
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -131,12 +132,48 @@ export function serializeLegacy(leg, eol) {
 /* ---------- 选谁核验 ----------
    顺序：上次没取到数的重试 → 新发现（登记簿里标成新发现的）→ 旧规则命中待复查 → 旧规则未确认 → 未检查 → 推送后待复查 → 版本或到期复查。
    旧快照条目沿用快照顺序（按星标），样本有偏，不外推。 */
-/* 新发现的真实来源：登记簿的 firstSeen（核验脚本自己写的）。快照自带的 fs 也算。 */
-export function seenAt(repo, seen) {
+/* 新发现的真实来源：快照自带的 fs、登记簿的 firstSeen（核验脚本自己写的）、发现记录的 firstSeenAt（发现渠道写的）。 */
+export function seenAt(repo, seen, disc) {
   const own = evidence.firstSeenOf(repo);
   if (own) return own;
-  const e = seen && seen[evidence.repoKey(repo)];
-  return e && e.kind === 'discovered' ? e.at : null;
+  const key = evidence.repoKey(repo);
+  const e = seen && seen[key];
+  if (e && e.kind === 'discovered') return e.at;
+  const d = disc && disc[key];
+  return d ? d.at : null;
+}
+
+/* 发现记录里的 firstSeenAt：data/discovery.js 写的首次发现时间 */
+export function discoverySeen(discovery) {
+  const out = {};
+  (discovery && Array.isArray(discovery.repos) ? discovery.repos : []).forEach(function (r) {
+    if (!r || typeof r.n !== 'string' || !r.n) return;
+    if (!ISO_SECONDS.test(String(r.firstSeenAt || ''))) return;
+    const entry = { at: r.firstSeenAt, kind: 'discovered' };
+    /* 快照里的条目可能没有编号：编号和 owner/repo 两种键都记上 */
+    [evidence.repoKey(r), 'name:' + String(r.n).toLowerCase()].forEach(function (k) { if (!out[k]) out[k] = entry; });
+  });
+  return out;
+}
+
+/* 候选：快照里的仓库，加上发现记录里还没进快照的仓库（按仓库键去重，快照优先） */
+export function candidateRepos(snapRepos, discRepos) {
+  const out = [];
+  const seen = {};
+  const push = function (r) {
+    if (!r || typeof r.n !== 'string' || !r.n) return;
+    const idKey = Number.isInteger(r.id) ? 'id:' + r.id : '';
+    const nKey = 'name:' + String(r.n).toLowerCase();
+    if ((idKey && seen[idKey]) || seen[nKey]) return;
+    if (idKey) seen[idKey] = true;
+    seen[nKey] = true;
+    out.push(r);
+  };
+  (Array.isArray(snapRepos) ? snapRepos : []).forEach(push);
+  (Array.isArray(discRepos) ? discRepos : []).forEach(function (r) {
+    push({ id: Number.isInteger(r.id) ? r.id : null, n: r.n, v: null, p: '', fs: null });
+  });
+  return out;
 }
 
 /* 模板或规则升级过：旧记录按当时的版本解释，但要排进复查，等复查通过才换成新版本 */
@@ -149,9 +186,9 @@ export function versionDrift(rec) {
   return false;
 }
 
-export function checkReason(repo, rec, nowMs, seen) {
+export function checkReason(repo, rec, nowMs, seen, disc) {
   if (!rec) {
-    if (seenAt(repo, seen)) return 'new';
+    if (seenAt(repo, seen, disc)) return 'new';
     return repo.v === 1 ? 'legacy-keyword' : (repo.v === 0 ? 'legacy-unconfirmed' : 'legacy-unchecked');
   }
   if (rec.transient) return 'retry';
@@ -168,14 +205,14 @@ export function checkReason(repo, rec, nowMs, seen) {
 
 const GROUP = { retry: 0, new: 1, 'legacy-keyword': 2, 'legacy-unconfirmed': 3, 'legacy-unchecked': 4, stale: 5, due: 6 };
 
-export function selectCandidates(repos, records, nowMs, seen) {
+export function selectCandidates(repos, records, nowMs, seen, disc) {
   const out = [];
   (Array.isArray(repos) ? repos : []).forEach(function (repo, index) {
     if (!repo || typeof repo.n !== 'string') return;
     const rec = records[evidence.repoKey(repo)] || null;
-    const why = checkReason(repo, rec, nowMs, seen);
+    const why = checkReason(repo, rec, nowMs, seen, disc);
     if (!why) return;
-    out.push({ repo: repo, why: why, index: index, at: why === 'new' ? seenAt(repo, seen) : (rec ? rec.checkedAt : '') });
+    out.push({ repo: repo, why: why, index: index, at: why === 'new' ? seenAt(repo, seen, disc) : (rec ? rec.checkedAt : '') });
   });
   out.sort(function (a, b) {
     if (GROUP[a.why] !== GROUP[b.why]) return GROUP[a.why] - GROUP[b.why];
@@ -204,9 +241,13 @@ export async function github(fetchImpl, url, opts) {
   let data = null;
   try { data = await res.json(); } catch (e) { data = null; }
   const message = data && typeof data.message === 'string' ? data.message : '';
+  /* 凭据问题：401，或消息明说凭据不对的 403。都不是仓库的事实，不能写进记录。
+     仓库级的 403（被封、SAML）照旧记「检查失败」；abuse detection 按限流处理。 */
+  if (res.status === 401) return { ok: false, reason: 'http-401', transient: false, credential: true, remaining: remaining };
   if (res.status === 403 || res.status === 429) {
-    const limited = res.status === 429 || remaining === 0 || /rate limit/i.test(message);
-    return { ok: false, reason: limited ? 'rate-limited' : 'http-403', transient: limited, remaining: remaining };
+    const limited = res.status === 429 || remaining === 0 || /rate limit|abuse detection|secondary rate/i.test(message);
+    const credential = !limited && /bad credentials|token expired|invalid token|requires authentication/i.test(message);
+    return { ok: false, reason: limited ? 'rate-limited' : 'http-403', transient: limited, credential: credential, remaining: remaining };
   }
   if (res.status === 404) return { ok: false, reason: 'http-404', transient: false, remaining: remaining };
   if (!res.ok) {
@@ -240,7 +281,7 @@ export async function fetchRepoFiles(fetchImpl, repo, opts) {
     return got;
   };
   const fail = function (got) {
-    return { ok: false, reason: got.reason, transient: !!got.transient, budgetStop: !!got.budgetStop, calls: calls, remaining: remaining };
+    return { ok: false, reason: got.reason, transient: !!got.transient, credential: !!got.credential, budgetStop: !!got.budgetStop, calls: calls, remaining: remaining };
   };
 
   const head = await step(base + '/commits/HEAD');
@@ -278,7 +319,18 @@ function summaryOf(rec) {
     templateVersion: rec.templateVersion || null,
     commit: rec.commit || '',
     methodVersion: rec.methodVersion || '',
-    reason: rec.reason || null
+    reason: rec.reason || null,
+    /* 旧结论要能整块显示：文件、片段、标记和逐文件结论都留着 */
+    file: rec.file || null,
+    files: rec.files || [],
+    keyword: rec.keyword === true,
+    clause: rec.clause === true,
+    missing: rec.missing || [],
+    flags: rec.flags || [],
+    needsReview: rec.needsReview === true,
+    diff: rec.diff || null,
+    snippet: rec.snippet || '',
+    fileResults: rec.fileResults || []
   };
 }
 
@@ -353,10 +405,13 @@ export async function run(input) {
   if (problems.length) throw new Error(REGISTER_FILE + ' 有问题：' + problems.join('；'));
   const eol = eolOf(regSrc);
   const snap = parseSnapshot(io.readFile(SNAPSHOT_FILE));
+  /* 发现渠道的仓库也要核验：读不到发现记录就直接报错，不能悄悄只核验快照 */
+  const discovery = io.exists(DISCOVERY_FILE) ? parseDiscovery(io.readFile(DISCOVERY_FILE)) : { repos: [] };
+  const discSeen = discoverySeen(discovery);
   const records = Object.assign({}, reg.records);
   const firstSeen = Object.assign({}, reg.firstSeen || {});
   const nowMs = now().getTime();
-  const candidates = selectCandidates(snap.repos, records, nowMs, firstSeen);
+  const candidates = selectCandidates(candidateRepos(snap.repos, discovery.repos), records, nowMs, firstSeen, discSeen);
   if (!candidates.length) {
     log('没有待核验的项目');
     return { ok: true, checked: 0, changed: false, stop: 'nothing-to-do', pending: 0, calls: 0 };
@@ -371,12 +426,17 @@ export async function run(input) {
     if (got.remaining != null) remaining = got.remaining;
     if (got.budgetStop) { stop = 'max-calls'; break; }
     if (!got.ok && got.reason === 'rate-limited') { stop = 'rate-limited'; break; }
+    /* 凭据问题不是仓库的事实：不写记录、不覆盖已有结论，本轮直接停 */
+    if (got.credential) { stop = 'credential'; break; }
     const key = evidence.repoKey(c.repo);
     const prev = records[key] || null;
     const rec = buildRecord(c.repo, got, isoSeconds(now()), { prev: prev });
     records[key] = rec;
     /* 第一次见到这个仓库就把时间记下来：登记簿还没做过基线导入时算基线导入，之后的才算新发现 */
-    if (!firstSeen[key]) firstSeen[key] = { at: rec.checkedAt, kind: reg.baselineAt == null ? 'baseline' : 'discovered' };
+    if (!firstSeen[key]) {
+      const d = discSeen[key];
+      firstSeen[key] = d ? { at: d.at, kind: 'discovered' } : { at: rec.checkedAt, kind: reg.baselineAt == null ? 'baseline' : 'discovered' };
+    }
     /* 每核验一个就落盘：中途失败或被杀掉，下次从进度接着跑 */
     saveRegister(io, Object.assign({}, reg, {
       generatedAt: isoSeconds(now()), methodVersion: evidence.METHOD_VERSION, records: records, firstSeen: firstSeen
@@ -385,9 +445,12 @@ export async function run(input) {
     log(c.why + ' · ' + c.repo.n + ' · ' + rec.status + (rec.type !== 'unknown' ? ' / ' + rec.type : '') + (rec.reason ? '（' + rec.reason + '）' : ''));
   }
   const pending = candidates.length - checked;
+  if (stop === 'credential') {
+    log('GitHub 拒绝了凭据（401 或凭据类 403）：' + (checked ? '已核验的 ' + checked + ' 条已经落盘，' : '没有写任何记录，') + '本轮到此停止。请检查 GITHUB_TOKEN 是否过期或写错。');
+  }
   log('核验 ' + checked + ' 个，请求 ' + calls + ' 次，剩余待核验 ' + pending + ' 个' +
     (stop ? '，本次停在：' + stop : '') + (remaining != null ? '，配额剩余 ' + remaining : ''));
-  return { ok: true, checked: checked, changed: checked > 0, stop: stop, pending: pending, calls: calls, remaining: remaining };
+  return { ok: stop !== 'credential', checked: checked, changed: checked > 0, stop: stop, pending: pending, calls: calls, remaining: remaining };
 }
 
 /* ---------- 首次发现时间的长期写入者 ----------
@@ -487,8 +550,9 @@ async function main(argv) {
   if (argv.indexOf('--dry-run') !== -1) {
     const reg = parseRegister(io.readFile(REGISTER_FILE));
     const snap = parseSnapshot(io.readFile(SNAPSHOT_FILE));
+    const discovery = io.exists(DISCOVERY_FILE) ? parseDiscovery(io.readFile(DISCOVERY_FILE)) : { repos: [] };
     const maxRepos = intArg(argv, '--max-repos', DEFAULT_MAX_REPOS);
-    const list = selectCandidates(snap.repos, reg.records, Date.now(), reg.firstSeen || {});
+    const list = selectCandidates(candidateRepos(snap.repos, discovery.repos), reg.records, Date.now(), reg.firstSeen || {}, discoverySeen(discovery));
     const shown = list.slice(0, maxRepos);
     shown.forEach(function (c, i) { console.log((i + 1) + '. ' + c.why + ' · ' + c.repo.n); });
     console.log('待核验 ' + list.length + ' 个，本次上限 ' + maxRepos + ' 个；不联网、不写文件');
@@ -505,6 +569,10 @@ async function main(argv) {
     log: console.log
   });
   if (!r.changed) console.log('核验记录没有变化');
+  if (r.ok === false) {
+    console.error('✗ 令牌问题：GitHub 拒绝了凭据（401 或凭据类 403）。' + (r.checked ? '已核验的 ' + r.checked + ' 条已经落盘，' : '本轮没有写入任何记录，') + '已有结论保持原样。');
+    process.exitCode = 1;
+  }
 }
 
 const self = fileURLToPath(import.meta.url);

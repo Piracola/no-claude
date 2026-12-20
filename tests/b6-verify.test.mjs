@@ -171,10 +171,13 @@ test('结论或版本变了才留历史：旧结论带着当时的模板版本�
   const rec = buildRecord({ n: 'a/one' }, { ok: true, commit: SHA_B, files: [{ name: 'LICENSE', text: APACHE_NC }] }, NOW, { prev });
   assert.equal(rec.type, 'ApacheNC');
   assert.equal(rec.methodVersion, evidence.METHOD_VERSION);
-  assert.deepEqual(rec.history, [{
-    checkedAt: '2026-12-01T00:00:00Z', status: 'template', type: 'MITNC', templateId: 'MITNC-1.0', templateVersion: '1.0',
-    commit: SHA_A, methodVersion: 'b3-1', reason: null
-  }]);
+  assert.equal(rec.history.length, 1);
+  const old = rec.history[0];
+  assert.deepEqual([old.checkedAt, old.status, old.type, old.templateId, old.templateVersion, old.commit, old.methodVersion, old.reason], [
+    '2026-12-01T00:00:00Z', 'template', 'MITNC', 'MITNC-1.0', '1.0', SHA_A, 'b3-1', null
+  ]);
+  /* 旧结论带着当时读到的文件、片段、标记和逐文件结论：最近一次只是临时失败时，整块都按它显示 */
+  ['file', 'files', 'keyword', 'clause', 'missing', 'flags', 'needsReview', 'diff', 'snippet', 'fileResults'].forEach((k) => assert.ok(k in old, k));
   /* 结论和版本都没变：不追加 */
   const same = buildRecord({ n: 'a/one' }, { ok: true, commit: SHA_A, files: [{ name: 'LICENSE', text: MITNC }] }, NOW, {
     prev: Object.assign({}, prev, { methodVersion: evidence.METHOD_VERSION })
