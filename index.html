@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/review.css">
 <link rel="stylesheet" href="css/ladder.css">
 <link rel="stylesheet" href="css/share.css">
+<link rel="stylesheet" href="css/trend.css">
 <script>
   if (/ClaudeBot|Claude-User|Claude-Web|Claude-SearchBot|anthropic-ai/i.test(navigator.userAgent)) window.MITNC_BLOCKED = true;
 </script>
@@ -201,13 +202,40 @@
       <option value="stars" data-i18n="list.sorts.stars">星标最多</option>
       <option value="recent" data-i18n="list.sorts.recent">最近推送</option>
       <option value="fewest" data-i18n="list.sorts.fewest">星标最少</option>
+      <option value="found" data-i18n="list.sorts.found">最近发现</option>
     </select></label>
     <span class="count" id="count"></span>
   </div>
+  <div class="controls controls2">
+    <label class="pick"><span class="pick-label" data-i18n="list.filters.licenseLabel">按许可证类型筛选</span><select id="license"></select></label>
+    <label class="pick"><span class="pick-label" data-i18n="list.filters.evidenceLabel">按证据状态筛选</span><select id="evidence"></select></label>
+    <button type="button" class="pick-btn" id="clearFilters" data-i18n="list.filters.clear">一键清空</button>
+    <button type="button" class="pick-btn" id="shareFilters" data-i18n="list.filters.share">复制筛选链接</button>
+  </div>
   <div class="langs" id="langs" role="group" aria-label="按语言筛选" data-i18n-label="list.langsLabel"></div>
+  <div class="picks">
+    <button type="button" class="pick-btn" id="justFound" aria-pressed="false" data-i18n="list.filters.justFound">刚刚发现</button>
+    <button type="button" class="pick-btn" id="randomVisit" data-i18n="list.filters.randomVisit">随机拜访</button>
+    <span class="pick-status" id="filterShareStatus" role="status" aria-live="polite"></span>
+  </div>
+  <p class="note list-view-note" id="listViewNote" hidden></p>
+  <div class="spotlight" id="spotlight" hidden></div>
   <div class="wall" id="wall"></div>
   <button class="more" id="more" type="button">再加载 60 个</button>
   <p class="note" id="evidence"><span data-i18n="list.note1">收录条件：GitHub 搜索 API 在 README 里命中“MITNC-1.0”。顶部的数是本次打开时搜索命中的总数；接口一次最多返回 1000 条，所以本页名单只有</span> <b id="noteFetched">–</b> <span data-i18n="list.note2">个，是快照加上本次打开取回的星标前 100 名去重后的结果。README 命中不等于换了许可证。“发现排除关键词”指抽查了仓库根目录的 LICENSE 文件，里面出现 NO CLAUDE 字样；这可能是别的许可证或变体，不等于采用了 MITNC 模板。</span> <span id="noteStats"></span> <span id="noteHistory"></span></p>
+  <p class="note" data-i18n="list.filters.countsNote">筛选计数按本页名单统计（快照加本次打开合并进来的条目），不是首屏的抽查分母。已登记的模板只有 MITNC-1.0；ApacheNC、AGPLNC 的模板还没登记，所以这两种类型暂时不会有条目。</p>
+  <p class="list-jump"><a href="#trend" data-i18n="trend.jump">看趋势 ↓</a></p>
+</section>
+
+<section class="section" id="trend" aria-labelledby="trendTitle">
+  <header class="section-head">
+    <span class="section-no" data-i18n="trend.no">02+</span>
+    <h2 id="trendTitle" data-i18n="trend.title">他们说对了。</h2>
+    <p data-i18n="trend.sub">README 搜索命中数随时间的变化。</p>
+  </header>
+  <p class="trend-fallback" id="trendFallback" data-i18n="trend.fallback">趋势脚本没有加载出来。名单和统计不受影响。</p>
+  <div class="trend" id="trendRoot" hidden></div>
+  <p class="list-jump"><a href="#list" data-i18n="trend.back">回到名单 ↑</a></p>
 </section>
 <section class="section" id="memes">
   <header class="section-head">
@@ -311,12 +339,19 @@ Disallow: /</code></pre>
   <p class="egg-small" data-i18n="egg.small">这不是许可证要求的，许可证只管 Anthropic 及其关联方。单纯是本站的态度。</p>
 </dialog>
 
+<dialog class="ev" id="evidenceDialog" aria-labelledby="evTitle">
+  <form method="dialog"><button class="lightbox-close" data-i18n="list.ev.close" data-i18n-label="list.ev.close">关闭</button></form>
+  <div class="ev-body" id="evidenceBody"></div>
+</dialog>
+
 <div class="kick-stamp" id="kickStamp" aria-hidden="true" data-i18n="hero.kickStamp">A 社下桌</div>
 
 <script src="js/i18n.js" defer></script>
 <script src="js/review.js" defer></script>
 <script src="js/pass.js" defer></script>
 <script src="js/share.js" defer></script>
+<script src="js/evidence.js" defer></script>
+<script src="js/trend.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/ladder.js" defer></script>
 </body>

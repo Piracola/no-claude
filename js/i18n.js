@@ -353,7 +353,7 @@ window.MITNC_I18N = {
       no: '02', title: '名单', sub: 'README 里出现 MITNC-1.0 的公开仓库。',
       searchLabel: '搜索仓库名或简介', searchPh: '搜仓库名或简介', langsLabel: '按语言筛选',
       sortLabel: '排序方式',
-      sorts: { stars: '星标最多', recent: '最近推送', fewest: '星标最少' },
+      sorts: { stars: '星标最多', recent: '最近推送', fewest: '星标最少', found: '最近发现' },
       all: '全部',
       count: '显示 {a} / {b}',
       more: '再加载 {n} 个',
@@ -370,6 +370,108 @@ window.MITNC_I18N = {
       noteHistory: '历史序列：已记录 {n} 个采样点，{first} 至 {last}。',
       noteHistoryNone: '历史序列：还没有记录。',
       unknownTime: '时间未记录',
+      status: { unchecked: '未检查', failed: '检查失败', readme: '仅 README 提及', keyword: '发现关键词待复核', clause: '已核对排除条款', template: '与指定模板匹配', unconfirmed: '检查未确认' },
+      types: { MITNC: 'MITNC', ApacheNC: 'ApacheNC', AGPLNC: 'AGPLNC', variant: '其他 NO CLAUDE 变体', unknown: '未知' },
+      filters: {
+        licenseLabel: '按许可证类型筛选', evidenceLabel: '按证据状态筛选', all: '全部',
+        clear: '一键清空', share: '复制筛选链接',
+        shareDone: '已复制筛选链接：', shareManual: '复制失败，请手动复制：', shareNone: '没有配置正式站点地址，生成不了筛选链接。',
+        shareShow: '筛选链接：',
+        justFound: '刚刚发现', randomVisit: '随机拜访',
+        countsNote: '筛选计数按本页名单统计（快照加本次打开合并进来的条目），不是首屏的抽查分母。已登记的模板只有 MITNC-1.0；ApacheNC、AGPLNC 的模板还没登记，所以这两种类型暂时不会有条目。'
+      },
+      view: {
+        foundLive: '只看有首次发现时间的条目，不看星标。本次打开新合并进来 {n} 个。',
+        foundEmpty: '这份快照里的条目都是基线导入，没有首次发现时间，本次打开也没有合并进新的仓库。',
+        baselineHidden: '已隐藏 {n} 个基线导入条目。',
+        visit: '随机拜访：从本次筛选里已确认存在排除条款的 {n} 个项目中抽到这一个。打开 GitHub 要你自己点。',
+        visitNone: '本次筛选里没有已确认存在排除条款的项目。旧规则的关键词命中不算已确认，要等文件核验。'
+      },
+      card: { evidence: '查看依据', found: '首次发现 {t}', baseline: '基线导入' },
+      ev: {
+        title: '依据 · {name}', close: '关闭',
+        note: '这里只描述文件文本，不下法律结论。',
+        status: '证据状态', type: '许可证类型', file: '文件路径', snippet: '命中片段', checkedAt: '检查时间', rule: '匹配规则', permalink: '原文件固定链接', files: '读过的文件',
+        permalinkHead: '（当前默认分支上的文件，没有固定到提交）',
+        notRecorded: '未记录',
+        legacyFile: '（旧抽查记录的文件名，没有保存提交和片段）',
+        review: '人工复核', reviewNote: '需要人工复核',
+        missing: '缺少关键条款：{clause}',
+        diff: '与已登记模板的文本差异',
+        diffSmall: '与已登记模板 {template} 相比：缺少 {missing} 行，多出 {extra} 行。',
+        diffBig: '与已登记模板 {template} 相比逐行差异较大：缺少 {missing} 行，多出 {extra} 行。下面各列前几行。',
+        events: '三个事件',
+        firstSeen: '首次发现', lastPush: '最近推送', adopted: '首次采用', adoptedNone: '没有换证提交证据，不显示',
+        fix: '纠错入口', fixNote: '会打开 GitHub Issue，填好的内容会公开，提交后由人工核对。',
+        rules: {
+          template: '规则 {v}：同一提交 {commit} 下的根目录 {file}，归一化后与已登记模板 {template} 的规范文本一致（换行、空白和版权行允许不同）。',
+          clause: '规则 {v}：同一提交 {commit} 下的根目录 {file}，文本里有排除条款（定义了排除方并写明不授予权利），但与已登记模板的规范文本不一致。',
+          keyword: '规则 {v}：同一提交 {commit} 下的根目录 {file} 出现 NO CLAUDE 字样，但没有找到完整的排除条款。',
+          readme: '规则 {v}：同一提交 {commit} 下的根目录 {file} 里没有排除条款字样，只有 README 提到。',
+          failed: '规则 {v}：检查没有完成（{reason}）。',
+          legacyKeyword: '旧规则：抽查根目录 {file}，里面出现 NO CLAUDE 字样。没有保存片段、提交和检查时间。',
+          legacyKeywordNoFile: '旧规则：抽查过根目录许可证文件，里面出现 NO CLAUDE 字样。没有保存文件名、片段、提交和检查时间。',
+          legacyUnconfirmed: '旧规则：抽查没有确认，没有读到根目录许可证文件。',
+          legacyUnchecked: '还没有检查过根目录许可证文件。'
+        },
+        reasons: {
+          'no-license-file': '根目录没有许可证文件', 'too-large': '文件超过 256 KB，没有读取', 'not-text': '不是文本文件',
+          'unreadable': '文件读取失败', 'not-read': '文件太多，没有读取', 'rate-limited': 'GitHub 限流，稍后重试',
+          'network': '网络错误', 'bad-json': 'GitHub 返回了读不懂的内容', 'http-404': '项目不存在或当前不可访问',
+          'http-403': 'GitHub 拒绝访问', 'http-5xx': 'GitHub 返回错误'
+        },
+        flags: {
+          'multi-license': '多许可冲突：根目录有内容不同的许可证文件，或一份文件里有多个 SPDX 标识',
+          'scope-limited': '文本写明只适用于部分代码'
+        },
+        clauses: {
+          'excluded-party': '排除方的定义', 'names-anthropic': '写明排除方包含 Anthropic', 'no-grant': '不向排除方授予权利的声明',
+          'grant-exception': '授权例外（EXCEPT any Excluded Party）', 'flow-down': '向下传递', 'definition': '排除方定义',
+          'excluded-uses': '排除用途', 'no-pass-through': '不得转授权', 'termination': '终止与可分割性', 'disclaimer': '免责声明'
+        },
+        issue: {
+          title: '更正证据：{name}',
+          body: '仓库：{name}\n文件：{file}（提交 {commit}）\n当前记录：{status} / {type}\n\n哪里不对：\n\n来源 URL：\n'
+        }
+      }
+    },
+    trend: {
+      no: '02+', title: '他们说对了。', sub: 'README 搜索命中数随时间的变化。',
+      jump: '看趋势 ↓', back: '回到名单 ↑',
+      fallback: '趋势脚本没有加载出来。名单和统计不受影响。',
+      rangeLabel: '时间范围',
+      ranges: { h24: '24 小时', d7: '近 7 天', all: '全部' },
+      main: 'README 搜索命中数',
+      last: '最后有效值', net: '24 小时净变化',
+      netNote: '最后有效值减去 24 小时前同口径的最近有效值，前后偏差不超过 60 分钟。这是搜索命中数的净变化，不是新增采用。',
+      insufficient: '样本不足',
+      none: '历史序列还没有记录。每小时第 17 分钟自动记录一次 README 搜索总数。',
+      rangeEmpty: '这个时间范围内没有采样点。',
+      noneSnap: '当前快照总数：{n}（{t}）。',
+      start: '记录起点：{t}。共 {n} 个采样点。',
+      single: '只有一个采样点：{t}，{v}。',
+      gap: '相邻采样间隔超过 90 分钟就不连线，缺失时段断开。',
+      legend: '口径', query: '{q} · 第 {v} 版',
+      readout: '{t} · {v} · 口径 {q}',
+      pointAria: '{t}，{v}，口径 {q}',
+      chartAria: '{range}的 README 搜索命中数折线图，{n} 个采样点，从 {first} 的 {firstV} 到 {last} 的 {lastV}。',
+      table: { summary: '用表格查看数据', time: '时间（UTC）', value: 'README 搜索命中数', query: '口径', recent: '只列最近 {n} 个采样点。' },
+      found: {
+        title: '新发现（按首次发现时间）',
+        note: '首次发现、最近推送、首次采用是三个不同的事件。没有换证提交证据时不显示采用日。',
+        baseline: '基线导入 {n} 个（{t} 的快照），不计入当日新增。',
+        baselineNoTime: '基线导入 {n} 个，不计入当日新增。',
+        none: '之后还没有记录到新发现。',
+        liveNote: '本次打开临时合并进来的仓库没有记录，不算在这里。',
+        day: '{d}：{n} 个'
+      },
+      typed: {
+        title: '按证据分型（第二视图）',
+        note: '这条线是每轮抽查里根目录许可证出现 NO CLAUDE 字样的仓库数，分母是当轮抽查数，和上面的 README 搜索总数不是同一个口径，所以单独画。',
+        name: '抽查中发现 NO CLAUDE 字样的仓库数',
+        rounds: '独立核验 {n} 轮',
+        none: '还没有两轮以上带核验时间的独立核验历史，所以只画主线。'
+      }
     },
     memes: {
       no: '03', title: '梗图',
@@ -819,7 +921,7 @@ window.MITNC_I18N = {
       no: '02', title: 'The list', sub: 'Public repos whose README mentions MITNC-1.0.',
       searchLabel: 'Search repo name or description', searchPh: 'Search repos', langsLabel: 'Filter by language',
       sortLabel: 'Sort by',
-      sorts: { stars: 'Most stars', recent: 'Recently pushed', fewest: 'Fewest stars' },
+      sorts: { stars: 'Most stars', recent: 'Recently pushed', fewest: 'Fewest stars', found: 'Recently discovered' },
       all: 'All',
       count: 'Showing {a} / {b}',
       more: 'Load {n} more',
@@ -836,6 +938,108 @@ window.MITNC_I18N = {
       noteHistory: 'History: {n} samples recorded, {first} to {last}.',
       noteHistoryNone: 'History: nothing recorded yet.',
       unknownTime: 'time not recorded',
+      status: { unchecked: 'not checked', failed: 'check failed', readme: 'README mention only', keyword: 'keyword found, pending review', clause: 'exclusion clause confirmed', template: 'matches a registered template', unconfirmed: 'check inconclusive' },
+      types: { MITNC: 'MITNC', ApacheNC: 'ApacheNC', AGPLNC: 'AGPLNC', variant: 'other NO CLAUDE variant', unknown: 'unknown' },
+      filters: {
+        licenseLabel: 'Filter by license type', evidenceLabel: 'Filter by evidence status', all: 'All',
+        clear: 'Clear all', share: 'Copy filter link',
+        shareDone: 'Filter link copied: ', shareManual: 'Copy failed. Copy it by hand: ', shareNone: 'No public site address is configured, so no filter link can be built.',
+        shareShow: 'Filter link: ',
+        justFound: 'Just discovered', randomVisit: 'Random visit',
+        countsNote: 'Filter counts cover the list on this page (the snapshot plus repos merged in when you opened the page), not the sampling denominator in the hero. The only registered template is MITNC-1.0; ApacheNC and AGPLNC templates are not registered yet, so those two types have no entries for now.'
+      },
+      view: {
+        foundLive: 'Only entries with a first-seen time, regardless of stars. {n} merged in when you opened the page.',
+        foundEmpty: 'Every entry in this snapshot is a baseline import with no first-seen time, and nothing new merged in when you opened the page.',
+        baselineHidden: '{n} baseline imports are hidden.',
+        visit: 'Random visit: picked from the {n} entries in the current filter that are confirmed to contain an exclusion clause. Opening GitHub is up to you.',
+        visitNone: 'Nothing in the current filter is confirmed to contain an exclusion clause. A keyword hit under the old rule is not a confirmation; it waits for file verification.'
+      },
+      card: { evidence: 'Show evidence', found: 'first seen {t}', baseline: 'baseline import' },
+      ev: {
+        title: 'Evidence · {name}', close: 'Close',
+        note: 'This describes the file text only. It is not a legal conclusion.',
+        status: 'Evidence status', type: 'License type', file: 'File path', snippet: 'Matching snippet', checkedAt: 'Checked at', rule: 'Matching rule', permalink: 'Pinned link to the file', files: 'Files read',
+        permalinkHead: '(file on the current default branch, not pinned to a commit)',
+        notRecorded: 'not recorded',
+        legacyFile: '(file name from the old sample; no commit or snippet was saved)',
+        review: 'Manual review', reviewNote: 'Needs manual review',
+        missing: 'Key clause missing: {clause}',
+        diff: 'Text differences from the registered template',
+        diffSmall: 'Compared with the registered template {template}: {missing} lines missing, {extra} lines added.',
+        diffBig: 'Compared with the registered template {template} the line differences are large: {missing} lines missing, {extra} lines added. The first few of each are listed.',
+        events: 'Three events',
+        firstSeen: 'First seen', lastPush: 'Last push', adopted: 'First adoption', adoptedNone: 'no relicensing commit evidence, so not shown',
+        fix: 'Report a correction', fixNote: 'Opens a GitHub issue. The prefilled text will be public, and a person checks it before anything changes.',
+        rules: {
+          template: 'Rule {v}: {file} in the repo root at commit {commit}, after normalization, equals the canonical text of the registered template {template} (line breaks, whitespace and the copyright line may differ).',
+          clause: 'Rule {v}: {file} in the repo root at commit {commit} contains an exclusion clause (it defines the excluded party and withholds rights), but it is not identical to the canonical text of a registered template.',
+          keyword: 'Rule {v}: {file} in the repo root at commit {commit} contains the words NO CLAUDE, but no complete exclusion clause was found.',
+          readme: 'Rule {v}: {file} in the repo root at commit {commit} has no exclusion wording; only the README mentions it.',
+          failed: 'Rule {v}: the check did not complete ({reason}).',
+          legacyKeyword: 'Old rule: the root {file} was sampled and contains the words NO CLAUDE. No snippet, commit or check time was saved.',
+          legacyKeywordNoFile: 'Old rule: a root license file was sampled and contains the words NO CLAUDE. No file name, snippet, commit or check time was saved.',
+          legacyUnconfirmed: 'Old rule: the sample was inconclusive; no root license file was read.',
+          legacyUnchecked: 'The root license file has not been checked.'
+        },
+        reasons: {
+          'no-license-file': 'no license file in the repo root', 'too-large': 'file is over 256 KB and was not read', 'not-text': 'not a text file',
+          'unreadable': 'the file could not be read', 'not-read': 'too many files; not read', 'rate-limited': 'GitHub rate limit; retried later',
+          'network': 'network error', 'bad-json': 'GitHub returned something unreadable', 'http-404': 'the repo does not exist or is not accessible right now',
+          'http-403': 'GitHub refused access', 'http-5xx': 'GitHub returned an error'
+        },
+        flags: {
+          'multi-license': 'Conflicting licenses: the repo root has license files with different text, or one file carries several SPDX identifiers',
+          'scope-limited': 'The text says it applies only to part of the code'
+        },
+        clauses: {
+          'excluded-party': 'definition of the excluded party', 'names-anthropic': 'the excluded party is stated to include Anthropic', 'no-grant': 'statement that no rights are granted to the excluded party',
+          'grant-exception': 'grant exception (EXCEPT any Excluded Party)', 'flow-down': 'flow-down', 'definition': 'definition of the excluded party',
+          'excluded-uses': 'excluded uses', 'no-pass-through': 'no pass-through', 'termination': 'termination and severability', 'disclaimer': 'disclaimer'
+        },
+        issue: {
+          title: 'Evidence correction: {name}',
+          body: 'Repo: {name}\nFile: {file} (commit {commit})\nCurrent record: {status} / {type}\n\nWhat is wrong:\n\nSource URL:\n'
+        }
+      }
+    },
+    trend: {
+      no: '02+', title: 'THEY CALLED IT.', sub: 'How the README search hit count changed over time.',
+      jump: 'See the trend ↓', back: 'Back to the list ↑',
+      fallback: 'The trend script did not load. The list and the stats are unaffected.',
+      rangeLabel: 'Time range',
+      ranges: { h24: '24 hours', d7: 'Last 7 days', all: 'All' },
+      main: 'README search hits',
+      last: 'Last valid value', net: 'Net change in 24 hours',
+      netNote: 'The last valid value minus the nearest valid value of the same query 24 hours earlier, within 60 minutes either way. This is the net change in search hits, not new adoptions.',
+      insufficient: 'not enough samples',
+      none: 'Nothing recorded in the history yet. The README search total is recorded once an hour at minute 17.',
+      rangeEmpty: 'No samples in this time range.',
+      noneSnap: 'Snapshot total right now: {n} ({t}).',
+      start: 'Recording started at {t}. {n} samples in total.',
+      single: 'Only one sample: {t}, {v}.',
+      gap: 'Points more than 90 minutes apart are not joined; missing periods break the line.',
+      legend: 'Query', query: '{q} · version {v}',
+      readout: '{t} · {v} · query {q}',
+      pointAria: '{t}, {v}, query {q}',
+      chartAria: 'Line chart of README search hits over {range}: {n} samples, from {firstV} at {first} to {lastV} at {last}.',
+      table: { summary: 'View the data as a table', time: 'Time (UTC)', value: 'README search hits', query: 'Query', recent: 'Only the latest {n} samples are listed.' },
+      found: {
+        title: 'New discoveries (by first-seen time)',
+        note: 'First seen, last push and first adoption are three different events. No adoption date is shown without relicensing commit evidence.',
+        baseline: '{n} baseline imports (snapshot of {t}), not counted as new on any day.',
+        baselineNoTime: '{n} baseline imports, not counted as new on any day.',
+        none: 'No new discoveries recorded since then.',
+        liveNote: 'Repos merged in temporarily when you opened the page are not recorded and are not counted here.',
+        day: '{d}: {n}'
+      },
+      typed: {
+        title: 'By evidence type (second view)',
+        note: 'This line is the number of repos whose root license file contained the words NO CLAUDE in each sampling round. Its denominator is the number sampled that round, not the README search total above, so it is drawn separately.',
+        name: 'Repos with NO CLAUDE in the root license, per sampling round',
+        rounds: '{n} independent verification rounds',
+        none: 'There is no independent verification history with at least two rounds and check times, so only the main line is drawn.'
+      }
     },
     memes: {
       no: '03', title: 'Memes',
