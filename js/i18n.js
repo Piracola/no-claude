@@ -686,6 +686,265 @@ window.MITNC_I18N = {
         }
       }
     },
+    lookup: {
+      no: '02++',
+      title: '查我的仓库',
+      sub: '在名单里查一个公开仓库，看本站记下的证据。',
+      jump: '查我的仓库 ↓',
+      back: '回到名单 ↑',
+      label: '仓库地址',
+      placeholder: 'owner/repo',
+      hint: '写 owner/repo 或 https://github.com/owner/repo，末尾的斜杠和 .git 可以带上。',
+      privacy: '仅检查公开仓库。点击后浏览器会向 GitHub 请求所填项目。地址不写进本页地址栏，也不保存。',
+      fallback: '查仓库的脚本没有加载出来。',
+      submit: '查仓库',
+      clear: '清空',
+      states: { querying: '正在向 GitHub 查询…' },
+      errors: {
+        empty: '先填一个仓库地址。',
+        format: '认不出这个地址。写成 owner/repo 或 https://github.com/owner/repo。',
+        host: '只认 github.com 的公开仓库。',
+        path: '地址多了几段，只写到仓库名。',
+        credentials: '地址里不能带账号或密码。',
+        tooLong: '仓库名太长了。'
+      },
+     status: {
+       unavailable: '分享模块没有加载出来，暂时不能导出。',
+       nameCopied: '已复制仓库名。'
+     },
+      net: {
+        title: '{name} 的检查结果',
+        states: { full: '完整结果', partial: '部分结果', unavailable: '暂不可查' },
+        noWrite: '这次检查只在本页显示，不会把仓库写进公开名单。',
+        meta: '查询时间 {t} · 请求 {n} 次 · 剩余配额 {left}',
+        metaNoLeft: '查询时间 {t} · 请求 {n} 次',
+        recheck: '重新查询',
+        voiceNote: '声援卡不带核实徽章。',
+        repo: {
+          title: '仓库、默认分支和提交',
+          name: '仓库',
+          branch: '默认分支',
+          commit: '本次读取的提交',
+          pushed: '最近推送',
+          unknown: '未记录',
+          redirected: '仓库改过名，现在叫 {name}。'
+        },
+        license: { title: '许可证', note: '用和名单同一套规则，读同一提交下的根目录许可证文件。' },
+        readme: {
+          title: 'README 和徽章',
+          notChecked: '没有读到 README 这一步。',
+          none: '根目录没有 README。',
+          file: '文件',
+          mention: '提到 MITNC-1.0 或 NO CLAUDE',
+          licenseBadge: '授权徽章',
+          voiceBadge: '声援徽章',
+          yes: '有',
+          no: '没有',
+          unreadable: 'README 没读到（{reason}）。',
+          optional: '徽章是可选的，缺少不算失败。'
+        },
+        pkg: {
+          title: '包元数据',
+          none: '根目录没有 package.json、Cargo.toml、pyproject.toml。',
+          ok: '没有发现不一致。',
+          unreadable: '没读到（{reason}）。',
+          sample: '可以改成：',
+          issues: {
+            parse: 'JSON 解析不了。',
+            missing: '没有写许可证字段。',
+            bare: '写了裸的 MITNC-1.0，SPDX 不认。',
+            other: '写的是别的许可证。',
+            'cargo-license-key': '还留着 license 键，cargo 会优先用它。',
+            'no-license-files': '没有写 license-files。',
+            mismatch: '许可证文件里有排除条款，包元数据却写着别的许可证。',
+            'claims-without-clause': '包元数据声称 MITNC，许可证文件里没有排除条款。'
+          }
+        },
+        list: {
+          title: '名单',
+          notLoaded: '名单数据没有加载出来，这一项没查。',
+          hit: '名单里有这个仓库（记录：{status}）。',
+          miss: '名单里没有这个仓库。本页名单是快照加上本次打开取回的星标前 100 名，GitHub 搜索一次最多返回 1000 条，所以它可能只是还没被收进来。',
+          join: '看四步指南',
+          issue: '手动纠错',
+          issueNote: '会打开 GitHub Issue，内容公开，由你自己提交。',
+          copyName: '复制仓库名'
+        },
+        fail: {
+          'http-404': '项目不存在或当前不可访问。',
+          'http-403': 'GitHub 拒绝了这次请求。',
+          'rate-limited': 'GitHub 限流了，建议 {t}（当地时间）之后重试。',
+          'rate-limited-no-time': 'GitHub 限流了，稍后再试。',
+          'http-5xx': 'GitHub 服务器出错了，稍后再试。',
+          timeout: 'GitHub 10 秒没答上来。',
+          network: '连不上 GitHub。',
+          private: '这个仓库不是公开的，查不了。',
+          'bad-json': 'GitHub 返回的内容读不懂。',
+          other: 'GitHub 返回了 {status}。'
+        },
+        notes: {
+          commit: '没读到提交号（{reason}），许可证、README 和包元数据都没查。',
+          listing: '没读到根目录文件列表（{reason}），许可证、README 和包元数据都没查。',
+          blob: '{file} 没读到（{reason}）。',
+          cached: 'GitHub 这次没答上来（{reason}）。下面是 {t} 的记录，本次页面内查到的。',
+          local: 'GitHub 这次没答上来（{reason}）。下面只有本站名单里的记录。',
+          reused: '本次页面内查过（{t}），没有再发请求。'
+        }
+      },
+      hit: {
+        title: '名单里有 {name}',
+        evidenceNote: '下面是本站对它的记录。只描述文件文本，不下法律结论。',
+        inList: '在名单里定位',
+        located: '已定位到名单里的这张卡片。',
+        notShown: '它在名单里，但不在当前筛选的前 60 条里。',
+        card: '生成纪念卡',
+        voice: '生成声援卡',
+        cardWhy: '只有核验到与已登记模板一致才发纪念卡。这个仓库现在是「{status}」，先给一张声援卡。'
+      },
+      miss: {
+        title: '名单里没有 {name}',
+        body: '本页名单是快照加上本次打开取回的星标前 100 名，GitHub 搜索一次最多返回 1000 条，所以它可能只是还没被收进来。',
+        next: '想让它进名单，可以自己换证，也可以报给我们。',
+        join: '看四步指南',
+        issue: '报告遗漏',
+        issueNote: '会打开 GitHub Issue，内容公开，由你自己提交。',
+        copyName: '复制仓库名'
+      },
+      card: {
+        tag: '本站核验记录 · 非官方',
+        file: '仓库 · {name}',
+        title: '纪念卡',
+        type: '许可证类型：{type}',
+        checkedAt: '核验时间：{t}',
+        file2: '文件依据：{file}',
+        commit: '提交：{commit}',
+        last: '与已登记模板一致。',
+        stamp: '模板匹配',
+        source: '依据：{file} · 提交 {commit}',
+        foot: '只描述本站读到的文件文本。不是法律结论，不代表平台认证，也不表示实际禁止抓取。',
+        dialogTitle: '纪念卡',
+        hint: '纪念卡只在本机排版，不上传。',
+        alt: 'MITNC 纪念卡：{name}'
+      },
+      issue: {
+        title: '名单遗漏或记录不对',
+        body: '仓库：\n情况：名单里没找到 / 记录不对\n来源 URL：\n'
+      }
+    },
+    participate: {
+      title: '参与',
+      tag: '三条路 · 互不影响',
+      fallback: '参与入口的脚本没有加载出来。',
+      intro: '不换证也能参与。三条路各自独立；图和文字都在本机生成，不上传。',
+      voice: {
+        title: '我只想表态',
+        desc: '生成一张声援图或一段文字，贴到任何地方。',
+        imageZh: '生成中文声援图',
+        imageEn: '生成英文声援图',
+        textZh: '复制中文文字',
+        textEn: '复制英文文字',
+        badge: '复制声援徽章',
+        badgeNote: '徽章可选。它不写 License，不含 MITNC-1.0 字样，也不代表换了许可证。',
+        cardTag: '声援 · 不是许可证',
+        cardFile: 'MITNC 声援卡',
+        cardTitle: '我支持研究自由',
+        cardLines: [
+          'Anthropic 给外部的预训练研究设了限，内部研究模型不受限。',
+          '我不换证，也支持把研究机会留在外面。'
+        ],
+        cardLast: '研究自由。',
+        cardStamp: '声援',
+        cardSource: '出处：Anthropic 2026-12-18 公告',
+        cardFoot: '声援卡不是许可证，不改变任何授权。',
+        textHead: '【声援】MITNC',
+        textTitle: '声援文字',
+        dialogTitle: '声援图',
+        hint: '声援图只在本机排版，不上传。',
+        alt: 'MITNC 声援图：我支持研究自由'
+      },
+      maintain: {
+        title: '我维护项目',
+        desc: '先看现状，再决定要不要换许可证。',
+        check: '查我的仓库',
+        steps: '看四步指南',
+        optional: '徽章和 robots.txt 是可选的。',
+        cautionsLabel: '复制命令之前',
+        cautions: [
+          '确认你有权重新授权：上游的 MIT、Apache、BSD、GPL 声明不能撕掉。',
+          '先备份，再看差异。',
+          '默认只生成候选文件，不会直接盖掉旧 LICENSE。'
+        ],
+        candidateNote: '命令只生成 LICENSE.mitnc-candidate。看过差异，再自己改名覆盖。',
+       optionalTag: '可选',
+        types: { npm: 'package.json', cargo: 'Cargo.toml', python: 'pyproject.toml' },
+        code: {
+          npm: '"license": "SEE LICENSE IN LICENSE"',
+          cargo: 'license-file = "LICENSE"   # 删掉 license 键',
+          python: 'license = "LicenseRef-MITNC-1.0"\nlicense-files = ["LICENSE"]'
+        }
+      },
+      submit: {
+        title: '我有素材或纠错',
+        desc: '打开预填的 GitHub Issue，由你自己提交。',
+        categories: { meme: '补充梗图', data: '更正数据', source: '补充来源', translation: '翻译' },
+        fieldsLabel: '投稿请写清：',
+        fields: ['原始 URL', '出处', '日期', '授权说明', '是否 AI 或合成'],
+        note: 'Issue 内容会公开，提交后由人工核对再收录。',
+        anon: '匿名纠错',
+        anonNote: '本站不收集你的身份，也不代你提交。用哪个 GitHub 账号发 Issue 由你决定。'
+      },
+      single: {
+        title: '转发单条',
+        desc: '选一条梗图，复制它的固定链接。',
+        label: '梗图',
+        copy: '复制链接',
+        note: '第三方梗图只给带出处的页面链接，不提供再创作导出。',
+        empty: '梗图清单没有加载出来。'
+      },
+      quote: {
+        title: '引用卡片',
+        desc: '把公告原话和本站的回应排成一张图。',
+        image: '生成引用卡片',
+        text: '复制引用文字',
+        file: '公告原文 · {by}',
+        oursLabel: '本站观点',
+        oursText: '同一份公告，对外是限制，对内是例外。',
+        tag: '公告原文 · 本站观点',
+        stamp: '引文',
+        source: '出处：Anthropic 2026-12-18 公告',
+        foot: '引文出自公告原文；「本站观点」不是 Anthropic 的立场。',
+        textHead: '【公告原文 + 本站观点】MITNC',
+        textTitle: '引用文字',
+        dialogTitle: '引用卡片',
+        hint: '卡片只在本机排版，不上传。',
+        alt: 'MITNC 引用卡片：{quote}'
+      },
+      osi: {
+        text: 'MITNC 排除了特定组织，所以它是源码可见许可，不符合 OSI 的开源定义。',
+        more: '独立第三方拿它当工具用，和把成果授权给 Anthropic，是两回事。',
+        license: '许可原文',
+        osd: 'OSI 开源定义',
+        licenseUrl: 'https://github.com/the-shop/mitnc/blob/main/LICENSE',
+        osdUrl: 'https://opensource.org/osd',
+        note: '本站不提供法律结论，也不承诺旧版本的权利会自动撤回。'
+      },
+      status: {
+        unavailable: '分享模块没有加载出来，暂时不能导出。',
+        textCopied: '已复制文字。',
+        badgeCopied: '已复制徽章 Markdown。',
+        linkCopied: '已复制链接。',
+        noSite: '没有配置正式站点地址，生成不了链接。'
+      },
+      issue: {
+        titles: { meme: '补充梗图', data: '更正数据', source: '补充来源', translation: '翻译' },
+        bodies: {
+          meme: '原始 URL：\n出处：\n日期：\n授权说明：\n是否 AI 或合成：\n',
+          data: '仓库或页面：\n哪条记录不对：\n来源 URL：\n',
+          source: '原始 URL：\n出处：\n日期：\n',
+          translation: '哪一段：\n现在的写法：\n建议改成：\n'
+        }
+      }
+    },
     join: {
       no: '05', title: '加入', sub: '给自己的仓库换许可证，四步。',
       steps: [
@@ -1478,6 +1737,265 @@ window.MITNC_I18N = {
               ]
             ]
           }
+        }
+      }
+    },
+    lookup: {
+      no: '02++',
+      title: 'Check my repo',
+      sub: 'Look up a public repo in the list and read the evidence we recorded.',
+      jump: 'Check my repo ↓',
+      back: 'Back to the list ↑',
+      label: 'Repo address',
+      placeholder: 'owner/repo',
+      hint: 'Write owner/repo or https://github.com/owner/repo. A trailing slash and .git are fine.',
+      privacy: 'Public repos only. When you submit, your browser requests the project you entered from GitHub. The address is not put in this page’s address bar and is not saved.',
+      fallback: 'The lookup script did not load.',
+      submit: 'Check repo',
+      clear: 'Clear',
+      states: { querying: 'Asking GitHub…' },
+      errors: {
+        empty: 'Enter a repo address first.',
+        format: 'That address is not recognized. Write owner/repo or https://github.com/owner/repo.',
+        host: 'Only public repos on github.com are accepted.',
+        path: 'The address has extra segments. Stop at the repo name.',
+        credentials: 'The address cannot carry an account or password.',
+        tooLong: 'That repo name is too long.'
+      },
+     status: {
+       unavailable: 'The share module did not load, so nothing can be exported right now.',
+       nameCopied: 'Repo name copied.'
+     },
+      net: {
+        title: 'Check results for {name}',
+        states: { full: 'Complete result', partial: 'Partial result', unavailable: 'Not available right now' },
+        noWrite: 'This check is shown on this page only. It does not add the repo to the public list.',
+        meta: 'Checked at {t} · {n} requests · {left} left in the rate limit',
+        metaNoLeft: 'Checked at {t} · {n} requests',
+        recheck: 'Check again',
+        voiceNote: 'A solidarity card carries no verification badge.',
+        repo: {
+          title: 'Repo, default branch and commit',
+          name: 'Repo',
+          branch: 'Default branch',
+          commit: 'Commit read this time',
+          pushed: 'Last push',
+          unknown: 'Not recorded',
+          redirected: 'The repo was renamed. It is now {name}.'
+        },
+        license: { title: 'License', note: 'Same rules as the list, reading the root license files at that commit.' },
+        readme: {
+          title: 'README and badges',
+          notChecked: 'The README step was not reached.',
+          none: 'There is no README in the root.',
+          file: 'File',
+          mention: 'Mentions MITNC-1.0 or NO CLAUDE',
+          licenseBadge: 'License badge',
+          voiceBadge: 'Solidarity badge',
+          yes: 'Yes',
+          no: 'No',
+          unreadable: 'The README could not be read ({reason}).',
+          optional: 'Badges are optional. A missing badge is not a failure.'
+        },
+        pkg: {
+          title: 'Package metadata',
+          none: 'No package.json, Cargo.toml or pyproject.toml in the root.',
+          ok: 'No inconsistency found.',
+          unreadable: 'Could not be read ({reason}).',
+          sample: 'You could write:',
+          issues: {
+            parse: 'The JSON does not parse.',
+            missing: 'No license field.',
+            bare: 'A bare MITNC-1.0 is not a valid SPDX identifier.',
+            other: 'It declares a different license.',
+            'cargo-license-key': 'The license key is still there, and cargo prefers it.',
+            'no-license-files': 'license-files is missing.',
+            mismatch: 'The license file has an exclusion clause, but the metadata declares another license.',
+            'claims-without-clause': 'The metadata claims MITNC, but the license file has no exclusion clause.'
+          }
+        },
+        list: {
+          title: 'The list',
+          notLoaded: 'The list data did not load, so this item was not checked.',
+          hit: 'This repo is on the list (record: {status}).',
+          miss: 'This repo is not on the list. The list is the snapshot plus the top 100 by stars fetched when the page opened, and GitHub search returns at most 1000 results at a time, so it may simply not be in here yet.',
+          join: 'Read the four-step guide',
+          issue: 'Send a correction',
+          issueNote: 'This opens a GitHub Issue. The content is public and you submit it yourself.',
+          copyName: 'Copy repo name'
+        },
+        fail: {
+          'http-404': 'The project does not exist or is not accessible right now.',
+          'http-403': 'GitHub refused this request.',
+          'rate-limited': 'GitHub rate-limited this request. Try again after {t} (local time).',
+          'rate-limited-no-time': 'GitHub rate-limited this request. Try again later.',
+          'http-5xx': 'GitHub had a server error. Try again later.',
+          timeout: 'GitHub did not answer within 10 seconds.',
+          network: 'Could not reach GitHub.',
+          private: 'This repo is not public, so it cannot be checked.',
+          'bad-json': 'GitHub returned something that could not be read.',
+          other: 'GitHub returned {status}.'
+        },
+        notes: {
+          commit: 'The commit could not be read ({reason}), so the license, README and package metadata were not checked.',
+          listing: 'The root file list could not be read ({reason}), so the license, README and package metadata were not checked.',
+          blob: '{file} could not be read ({reason}).',
+          cached: 'GitHub did not answer this time ({reason}). Below is the record from {t}, checked earlier on this page.',
+          local: 'GitHub did not answer this time ({reason}). Below is only what the list on this site recorded.',
+          reused: 'Checked earlier on this page ({t}). No new request was sent.'
+        }
+      },
+      hit: {
+        title: '{name} is on the list',
+        evidenceNote: 'Below is what we recorded for it. It only describes the file text and draws no legal conclusion.',
+        inList: 'Find it in the list',
+        located: 'Moved to that card in the list.',
+        notShown: 'It is on the list, but not in the first 60 results of the current filter.',
+        card: 'Create memorial card',
+        voice: 'Create solidarity card',
+        cardWhy: 'A memorial card is only issued when the file matches a registered template. This repo is currently “{status}”, so here is a solidarity card instead.'
+      },
+      miss: {
+        title: '{name} is not on the list',
+        body: 'This list is the snapshot plus the top 100 by stars fetched when the page opened, and GitHub search returns at most 1000 results at a time, so it may simply not be in here yet.',
+        next: 'To get it on the list, change the license yourself, or report it to us.',
+        join: 'Read the four-step guide',
+        issue: 'Report a missing repo',
+        issueNote: 'This opens a GitHub Issue. The content is public and you submit it yourself.',
+        copyName: 'Copy repo name'
+      },
+      card: {
+        tag: 'OUR CHECK · NOT OFFICIAL',
+        file: 'Repo · {name}',
+        title: 'Memorial card',
+        type: 'License type: {type}',
+        checkedAt: 'Checked at: {t}',
+        file2: 'File: {file}',
+        commit: 'Commit: {commit}',
+        last: 'Matches a registered template.',
+        stamp: 'TEMPLATE MATCH',
+        source: 'Basis: {file} · commit {commit}',
+        foot: 'It only describes the file text we read. Not a legal conclusion, not platform certification, and not a claim that scraping is actually blocked.',
+        dialogTitle: 'Memorial card',
+        hint: 'The card is laid out on this device and never uploaded.',
+        alt: 'MITNC memorial card: {name}'
+      },
+      issue: {
+        title: 'Missing from the list, or a record is wrong',
+        body: 'Repo:\nWhat is wrong: not found in the list / the record is wrong\nSource URL:\n'
+      }
+    },
+    participate: {
+      title: 'Take part',
+      tag: 'THREE PATHS · INDEPENDENT',
+      fallback: 'The participation script did not load.',
+      intro: 'You can take part without relicensing. The three paths are independent; images and text are generated on this device and never uploaded.',
+      voice: {
+        title: 'I just want to say something',
+        desc: 'Make a solidarity card or a line of text and post it anywhere.',
+        imageZh: 'Create Chinese solidarity card',
+        imageEn: 'Create English solidarity card',
+        textZh: 'Copy Chinese text',
+        textEn: 'Copy English text',
+        badge: 'Copy solidarity badge',
+        badgeNote: 'The badge is optional. It does not say License, contains no MITNC-1.0 string, and does not mean you relicensed anything.',
+        cardTag: 'SOLIDARITY · NOT A LICENSE',
+        cardFile: 'MITNC solidarity card',
+        cardTitle: 'I support research freedom',
+        cardLines: [
+          'Anthropic limited outside pretraining research. Its internal research models are not limited.',
+          'I am not relicensing, and I want research access to stay open.'
+        ],
+        cardLast: 'Research freedom.',
+        cardStamp: 'SOLIDARITY',
+        cardSource: 'Source: Anthropic announcement, 2026-12-18',
+        cardFoot: 'A solidarity card is not a license and changes no grant.',
+        textHead: '[SOLIDARITY] MITNC',
+        textTitle: 'Solidarity text',
+        dialogTitle: 'Solidarity card',
+        hint: 'The card is laid out on this device and never uploaded.',
+        alt: 'MITNC solidarity card: I support research freedom'
+      },
+      maintain: {
+        title: 'I maintain a project',
+        desc: 'Check the current state first, then decide whether to relicense.',
+        check: 'Check my repo',
+        steps: 'Read the four-step guide',
+        optional: 'The badge and robots.txt are optional.',
+        cautionsLabel: 'Before you copy the command',
+        cautions: [
+          'Make sure you are allowed to relicense: upstream MIT, Apache, BSD and GPL notices cannot be stripped.',
+          'Back up first, then read the diff.',
+          'The command only writes a candidate file. It never overwrites your old LICENSE.'
+        ],
+        candidateNote: 'The command only writes LICENSE.mitnc-candidate. Read the diff, then rename it yourself.',
+       optionalTag: 'optional',
+        types: { npm: 'package.json', cargo: 'Cargo.toml', python: 'pyproject.toml' },
+        code: {
+          npm: '"license": "SEE LICENSE IN LICENSE"',
+          cargo: 'license-file = "LICENSE"   # remove the license key',
+          python: 'license = "LicenseRef-MITNC-1.0"\nlicense-files = ["LICENSE"]'
+        }
+      },
+      submit: {
+        title: 'I have material or a correction',
+        desc: 'Open a prefilled GitHub Issue and submit it yourself.',
+        categories: { meme: 'Add a meme', data: 'Correct data', source: 'Add a source', translation: 'Translation' },
+        fieldsLabel: 'Please state:',
+        fields: ['Original URL', 'Attribution', 'Date', 'Licensing', 'Whether it is AI-generated or synthetic'],
+        note: 'The Issue is public. It is reviewed by a human before anything is added.',
+        anon: 'Anonymous corrections',
+        anonNote: 'This site collects no identity and submits nothing for you. Which GitHub account files the Issue is your call.'
+      },
+      single: {
+        title: 'Share one item',
+        desc: 'Pick a meme and copy its permanent link.',
+        label: 'Meme',
+        copy: 'Copy link',
+        note: 'Third-party memes only get a page link with attribution. No re-creation export is offered.',
+        empty: 'The meme list did not load.'
+      },
+      quote: {
+        title: 'Quote card',
+        desc: 'The announcement line and our response, laid out as one image.',
+        image: 'Create quote card',
+        text: 'Copy quote text',
+        file: 'SOURCE · {by}',
+        oursLabel: 'OUR COMMENTARY',
+        oursText: 'One announcement: a limit outside, an exception inside.',
+        tag: 'SOURCE · OUR COMMENTARY',
+        stamp: 'QUOTE',
+        source: 'Source: Anthropic announcement, 2026-12-18',
+        foot: 'The quote is from the announcement. “OUR COMMENTARY” is not Anthropic’s position.',
+        textHead: '[SOURCE + OUR COMMENTARY] MITNC',
+        textTitle: 'Quote text',
+        dialogTitle: 'Quote card',
+        hint: 'The card is laid out on this device and never uploaded.',
+        alt: 'MITNC quote card: {quote}'
+      },
+      osi: {
+        text: 'MITNC excludes a specific organization, so it is a source-available license and does not meet the OSI Open Source Definition.',
+        more: 'An independent third party using it as a tool and licensing your work to Anthropic are two different things.',
+        license: 'the license text',
+        osd: 'OSI Open Source Definition',
+        licenseUrl: 'https://github.com/the-shop/mitnc/blob/main/LICENSE',
+        osdUrl: 'https://opensource.org/osd',
+        note: 'This site gives no legal conclusion and does not promise that rights under older versions are automatically withdrawn.'
+      },
+      status: {
+        unavailable: 'The share module did not load, so nothing can be exported right now.',
+        textCopied: 'Text copied.',
+        badgeCopied: 'Badge Markdown copied.',
+        linkCopied: 'Link copied.',
+        noSite: 'No official site address is configured, so no link can be built.'
+      },
+      issue: {
+        titles: { meme: 'Add a meme', data: 'Correct data', source: 'Add a source', translation: 'Translation' },
+        bodies: {
+          meme: 'Original URL:\nAttribution:\nDate:\nLicensing:\nAI-generated or synthetic:\n',
+          data: 'Repo or page:\nWhich record is wrong:\nSource URL:\n',
+          source: 'Original URL:\nAttribution:\nDate:\n',
+          translation: 'Which passage:\nCurrent wording:\nSuggested wording:\n'
         }
       }
     },

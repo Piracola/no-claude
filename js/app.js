@@ -714,6 +714,14 @@
     if (window.MITNC_PASS) window.MITNC_PASS.init({ T: T, tpl: tpl, reduceMotion: reduceMotion });
     if (window.MITNC_NOTICE) window.MITNC_NOTICE.init({ T: T, tpl: tpl, reduceMotion: reduceMotion });
     if (window.MITNC_EGGS) window.MITNC_EGGS.init({ T: T, tpl: tpl, reduceMotion: reduceMotion, kicks: kickApi });
+    /* 查我的仓库：把名单交给查找模块，实时合并进来的仓库也能查到 */
+    if (window.MITNC_LOOKUP) {
+      window.MITNC_LOOKUP.init({ T: T, tpl: tpl, getRepos: function () { return state.repos; } });
+    } else {
+      /* 查找模块没加载出来：关掉表单，不留点了没反应的按钮 */
+      $$('#lookupForm input, #lookupForm button').forEach(function (n) { n.disabled = true; });
+    }
+    if (window.MITNC_PARTICIPATE) window.MITNC_PARTICIPATE.init({ T: T, tpl: tpl, memes: window.MITNC_MEMES || [] });
     applyMemeParam();
     if (window.MITNC_TREND) {
       window.MITNC_TREND.init({ T: T, history: window.MITNC_HISTORY, repos: SNAP.repos, snapAt: utcLabel(SNAP.generatedAt), snapTotal: state.total });
