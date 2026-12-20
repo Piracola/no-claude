@@ -3,8 +3,8 @@
 
   var TIERS = [
     { key: 'care', n: 10 },
-    { key: 'committee', n: 100 },
-    { key: 'unlimited', n: 1000 }
+    { key: 'committee', n: 25 },
+    { key: 'unlimited', n: 50 }
   ];
   var KICK_KEY = 'mitnc-kicks';
   var ANCHOR = '2026-12-18';

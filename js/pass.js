@@ -63,7 +63,8 @@
     var doc = root.document;
     var pass = doc && doc.getElementById('pass');
     var P = (ctx.T && ctx.T.pass) || {};
-    if (!pass || root.MITNC_BLOCKED || started || typeof P.question !== 'string') return;
+    /* 换工牌演示台已经从页面删掉了，只留下梯子的身份按钮和页脚的全站安全模式开关 */
+    if (root.MITNC_BLOCKED || started || typeof P.question !== 'string') return;
     started = true;
     S = createState();
     var saved = null;
@@ -78,7 +79,7 @@
     var bar = doc.getElementById('safetyBar');
     var veilText = doc.getElementById('safetyVeilText');
     var barInternal = doc.getElementById('safetyInternal');
-    var badgeButtons = Array.prototype.slice.call(pass.querySelectorAll('[data-badge-btn]'));
+    var badgeButtons = pass ? Array.prototype.slice.call(pass.querySelectorAll('[data-badge-btn]')) : [];
     var regions = collectRegions(doc);
     var chrome = Array.prototype.slice.call(doc.querySelectorAll('.topbar .brand, .topbar .topbar-sign, .topbar .nav, .topbar .lang, .topbar .live'));
     var savedScroll = 0;
@@ -101,7 +102,7 @@
     }
 
     function render() {
-      pass.setAttribute('data-badge', S.badge);
+      if (pass) pass.setAttribute('data-badge', S.badge);
       badgeButtons.forEach(function (b) {
         b.setAttribute('aria-pressed', String(b.getAttribute('data-badge-btn') === S.badge));
       });
@@ -157,6 +158,9 @@
       savedFocus = null;
       if (badgeButtons[0]) {
         try { badgeButtons[0].focus({ preventScroll: true }); } catch (e) { badgeButtons[0].focus(); }
+      } else if (toggle) {
+        /* 没有演示台了：退出后把焦点还给页脚的安全模式按钮，不让它停在隐藏的安全条上 */
+        try { toggle.focus({ preventScroll: true }); } catch (e) { toggle.focus(); }
       }
     }
 

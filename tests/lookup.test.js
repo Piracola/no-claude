@@ -567,7 +567,8 @@ test('lookup 中英文文案结构一致', () => {
   };
   assert.deepEqual(shape(I.zh.lookup), shape(I.en.lookup));
   /* 提交前的提示是 PRD 原文 */
-  assert.ok(I.zh.lookup.privacy.startsWith('仅检查公开仓库。点击后浏览器会向 GitHub 请求所填项目。'));
+  assert.ok(I.zh.lookup.privacy.startsWith('仅检查公开仓库。'));
+assert.ok(!I.zh.lookup.privacy.includes('点击后'));
   assert.ok(I.en.lookup.privacy.startsWith('Public repos only.'));
 });
 

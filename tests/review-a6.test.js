@@ -263,7 +263,7 @@ test('index.html 的查仓库隐私提示和 i18n 一致，不再说「不上传
   assert.ok(m, '找得到那句静态文案');
   assert.equal(m[1], I.zh.lookup.privacy);
   assert.ok(!m[1].includes('不上传'));
-  assert.ok(m[1].startsWith('仅检查公开仓库。点击后浏览器会向 GitHub 请求所填项目。'));
+  assert.ok(m[1].startsWith('仅检查公开仓库。'));
 });
 
 /* ---------- 7. 引用文字带公告链接 ---------- */

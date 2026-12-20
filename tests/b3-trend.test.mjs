@@ -234,22 +234,22 @@ test('固定样本：默认近 7 天，两个点，24 小时净变化是样本�
   assert.ok(html.includes('aria-pressed="true" data-range="d7"'.replace(' data-range', ' data-range')) || html.includes('data-range="d7" aria-pressed="true"'));
   assert.ok(html.includes('3,538'));
   assert.ok(html.includes(I18N.zh.trend.insufficient));
-  assert.ok(!html.includes('+14'), '不能把净变化写成新增');
+  assert.ok(html.includes('不是新增采用'));
   assert.equal(count(html, /<polyline/g), 1);
   assert.equal(count(html, /class="trend-dot/g), 2);
-  assert.ok(html.includes('基线导入 1,367 个（2026-12-20 09:22 UTC 的快照），不计入当日新增。'));
+  assert.ok(html.includes('基线导入 1,367 个（快照 2026-12-20 09:22 UTC），不算当日新增。'));
   assert.ok(html.includes(I18N.zh.trend.found.none));
   assert.ok(html.includes(I18N.zh.trend.typed.none));
   assert.ok(!html.includes('trendReadoutTyped'));
   assert.ok(html.includes('2026-12-20 14:57 UTC') && html.includes('2026-12-20 15:01 UTC'));
-  assert.ok(html.includes('记录起点：2026-12-20 14:57 UTC。共 2 个采样点。'));
+  assert.ok(html.includes('共 2 个采样点，最早在 2026-12-20 14:57 UTC。'));
 });
 
 test('每个点都能用键盘读到时间和值，并且有表格替代', () => {
   const html = render('all', FIXED2, { snapTotal: FIXED_TOTAL }).innerHTML;
   assert.equal(count(html, /<button type="button" class="trend-dot/g), 2);
-  assert.ok(html.includes('aria-label="2026-12-20 15:01 UTC，3,538，口径 MITNC-1.0 in:readme · 第 1 版"'));
-  assert.ok(html.includes('data-text="2026-12-20 15:01 UTC · 3,538 · 口径 MITNC-1.0 in:readme · 第 1 版"'));
+  assert.ok(html.includes('aria-label="2026-12-20 15:01 UTC，3,538 个仓库，查询 MITNC-1.0 in:readme · 第 1 版"'));
+  assert.ok(html.includes('data-text="2026-12-20 15:01 UTC · 3,538 个仓库"'));
   assert.ok(html.includes('<details class="trend-table">'));
   assert.ok(html.includes('<th scope="col">时间（UTC）</th>'));
   assert.equal(count(html, /<tr><td>/g), 2);

@@ -25,6 +25,7 @@
 .pick-status { font-family: var(--mono); font-size: 12px; color: var(--dim); overflow-wrap: anywhere; }
 .list-view-note { margin-top: 12px; }
 .list-jump { margin-top: 18px; font-family: var(--mono); font-size: 13px; }
+.stamp-help { margin-top: 12px; max-width: 80em; }
 
 /* ---------- 随机拜访 ---------- */
 .spotlight { margin-top: 16px; border: 2px solid var(--ink); border-bottom: 0; }
@@ -98,6 +99,11 @@
 .trend-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
 .trend-line.trend-s1 { stroke: var(--red); }
 .trend-line.trend-s2 { stroke: var(--dim); stroke-dasharray: 4 3; }
+.trend-lead { margin-top: 14px; max-width: 62em; font-size: 14px; color: var(--dim); }
+.trend-hint { margin-top: 8px; font-family: var(--mono); font-size: 12px; color: var(--dim); }
+.trend-grid { position: absolute; inset: 0; pointer-events: none; }
+.trend-grid span { position: absolute; left: 0; right: 0; border-top: 1px dotted rgba(10, 10, 10, .22); }
+.trend-gaprow td { font-family: var(--mono); font-size: 12px; color: var(--dim); }
 .trend-yaxis { position: absolute; left: 8px; top: 16px; bottom: 36px; width: 48px; }
 .trend-yaxis span {
   position: absolute; right: 0; transform: translateY(-50%);
@@ -161,6 +167,11 @@
 .ev-sub { margin-top: 20px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
 .ev-fix { margin-top: 20px; }
 .ev-fix-link { font-weight: 700; }
+
+@media (max-width: 480px) {
+  /* 窄屏只留首尾两个刻度，带时间的完整标签会互相压住 */
+  .trend-xaxis span:not(.first):not(.last) { display: none; }
+}
 
 @media (max-width: 600px) {
   .pick { flex: 1 1 100%; }

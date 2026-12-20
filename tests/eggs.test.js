@@ -13,27 +13,27 @@ const I = window.MITNC_I18N;
 const MEMES = window.MITNC_MEMES;
 const SITE = 'https://piracola.github.io/no-claude/';
 
-test('下桌成就：10、100、1,000 三档，跨档才算解锁', () => {
-  assert.deepEqual(E.TIERS.map((t) => t.n), [10, 100, 1000]);
+test('下桌成就：10、25、50 三档，跨档才算解锁', () => {
+  assert.deepEqual(E.TIERS.map((t) => t.n), [10, 25, 50]);
   assert.deepEqual(E.TIERS.map((t) => t.key), ['care', 'committee', 'unlimited']);
   assert.deepEqual(E.crossed(9, 10), ['care']);
-  assert.deepEqual(E.crossed(9, 100), ['care', 'committee']);
-  assert.deepEqual(E.crossed(99, 1000), ['committee', 'unlimited']);
+  assert.deepEqual(E.crossed(9, 25), ['care', 'committee']);
+  assert.deepEqual(E.crossed(24, 50), ['committee', 'unlimited']);
   assert.deepEqual(E.crossed(10, 11), []);
   assert.deepEqual(E.crossed(0, 0), []);
-  assert.deepEqual(E.crossed(1000, 1001), []);
+  assert.deepEqual(E.crossed(50, 51), []);
   assert.equal(E.tierIndex(0), -1);
   assert.equal(E.tierIndex(9), -1);
   assert.equal(E.tierIndex(10), 0);
-  assert.equal(E.tierIndex(1000), 2);
+  assert.equal(E.tierIndex(50), 2);
   /* 每档只提示一次：提示记录只在本次打开期间有效，不写进存储 */
   assert.deepEqual(E.freshTiers(9, 10, []), ['care']);
   assert.deepEqual(E.freshTiers(9, 10, ['care']), []);
-  assert.deepEqual(E.freshTiers(9, 100, ['care']), ['committee']);
-  assert.deepEqual(E.freshTiers(9, 1000, ['care', 'committee']), ['unlimited']);
+  assert.deepEqual(E.freshTiers(9, 25, ['care']), ['committee']);
+  assert.deepEqual(E.freshTiers(9, 50, ['care', 'committee']), ['unlimited']);
   assert.deepEqual(E.freshTiers(10, 11, []), []);
   assert.deepEqual(E.freshTiers(10, 11, null), []);
-  assert.deepEqual(E.freshTiers(0, 1000, ['care', 'committee', 'unlimited']), []);
+  assert.deepEqual(E.freshTiers(0, 50, ['care', 'committee', 'unlimited']), []);
   ['care', 'committee', 'unlimited'].forEach((k) => {
     assert.equal(typeof I.zh.eggs.kicks.tiers[k], 'string');
     assert.equal(typeof I.en.eggs.kicks.tiers[k], 'string');

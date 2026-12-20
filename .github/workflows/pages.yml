@@ -31,7 +31,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: 增量核验许可证文件（每核验一个就保存进度；失败不影响总数和部署）
         continue-on-error: true
-        run: node .github/scripts/verify-licenses.mjs --max-repos 25 --max-calls 120
+        run: node .github/scripts/verify-licenses.mjs --max-repos 80 --max-calls 400
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: 检查产物（不合格就停在这里，不提交也不发布）

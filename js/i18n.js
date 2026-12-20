@@ -112,7 +112,7 @@ window.MITNC_I18N = {
       reason: '内部发现可以保密、测试，必要时放慢使用；外部的成果一旦扩散，就管不了了。',
       note: '公告限制的是对外发布的模型，不是哪位员工的权限。工牌是本站的戏仿道具，现实中没有这张卡。',
       safetyLabel: '全站安全模式',
-      safetyHint: '表演开关。开启后，本页其他内容会被遮挡。按 Esc、点「退出演示」或刷新都能退出。',
+      safetyHint: '戏仿开关。开启后遮住本页其他内容；按 Esc、点「退出演示」或刷新都能退出。',
       safetyTag: '全站安全模式 · 互动戏仿',
       topInternal: '内部研究员',
       veil: '为了安全，内容已隐藏',
@@ -120,7 +120,7 @@ window.MITNC_I18N = {
       safetyOff: '全站安全模式已关闭。'
     },
     ladder: {
-      no: '01+',
+      no: '01.1',
       title: '谁造了这架梯子？',
       sub: '公开的研究材料，一阶一阶搭上去；栏杆只对一部分人抬起。',
       jump: '谁造了这架梯子？ ↓',
@@ -363,9 +363,9 @@ window.MITNC_I18N = {
       unlang: '未标注',
       badge: { keyword: '发现排除关键词，待分型', unconfirmed: '检查未确认', unchecked: '未检查' },
       ago: { now: '刚刚', min: '{n} 分钟前', hour: '{n} 小时前', day: '{n} 天前' },
-      note1: '收录条件：GitHub 搜索 API 在 README 里命中“MITNC-1.0”。顶部的数是本次打开时搜索命中的总数；接口一次最多返回 1000 条，所以本页名单只有',
-      note2: '个，是快照加上本次打开取回的星标前 100 名去重后的结果。README 命中不等于换了许可证。“发现排除关键词”指抽查了仓库根目录的 LICENSE 文件，里面出现 NO CLAUDE 字样；这可能是别的许可证或变体，不等于采用了 MITNC 模板。',
-      noteStats: '本次快照（{t}）：{sample} 条明细；抽查 {checked} 个仓库（当次按星标选取，样本有偏，不能外推），{hits} 个发现 NO CLAUDE 字样，涉及 {owners} 个所有者账号；{unconfirmed} 个检查未确认，{unchecked} 个未检查。',
+      note1: '收录条件：README 里有 MITNC-1.0。本页名单 ',
+      note2: ' 个：快照加上本次打开取回的星标前 100 名。README 提到不等于换了许可证；有没有真的换上，看「查看依据」里的许可证类型。',
+      noteStats: '快照（{t}）：抽查 {checked} 个仓库，{hits} 个的许可证文件里有 NO CLAUDE 字样（{owners} 个所有者）；{unconfirmed} 个没确认，{unchecked} 个没查。抽样按星标取，有偏，不能外推。',
       noteStatsMissing: '这份快照没有附带抽查统计。',
       noteHistory: '历史序列：已记录 {n} 个采样点，{first} 至 {last}。',
       noteHistoryNone: '历史序列：还没有记录。',
@@ -378,7 +378,7 @@ window.MITNC_I18N = {
         shareDone: '已复制筛选链接：', shareManual: '复制失败，请手动复制：', shareNone: '没有配置正式站点地址，生成不了筛选链接。',
         shareShow: '筛选链接：',
         justFound: '刚刚发现', randomVisit: '随机拜访',
-        countsNote: '筛选计数按本页名单统计（快照加本次打开合并进来的条目），不是首屏的抽查分母。已登记的模板有 MITNC-1.0、ApacheNC-1.0、AGPLNC-1.0 三种；只有逐个文件完整匹配某个模板才落到具体类型，多许可证仓库另见「NO CLAUDE 相关项目」。'
+        countsNote: '筛选计数只算本页名单，不是首屏的抽查数。已登记模板：MITNC-1.0、ApacheNC-1.0、AGPLNC-1.0。完整匹配已登记模板才归入具体类型，多许可仓库会在多个类型里出现。'
       },
       view: {
         foundSome: '只看有首次发现时间的条目，共 {n} 个，不看星标。',
@@ -390,6 +390,7 @@ window.MITNC_I18N = {
         visitNone: '本次筛选里没有已确认存在排除条款的项目。旧规则的关键词命中不算已确认，要等文件核验。'
       },
       card: { evidence: '查看依据', found: '首次发现 {t}', baseline: '基线导入', noStars: '星标未记录', live: '本次打开查到' },
+      stampHelp: '「NO CLAUDE」印章 = 仓库的许可证文件里查到 NO CLAUDE 字样，或查到点名排除 Anthropic 的条款。没盖章，是还没在许可证文件里读到这些。有没有真的换证，看「查看依据」里的证据状态。核验每小时自动跑一次，每次最多 80 个仓库。',
       ev: {
         title: '依据 · {name}', close: '关闭',
         note: '这里只描述文件文本，不下法律结论。',
@@ -453,45 +454,47 @@ window.MITNC_I18N = {
       }
     },
     trend: {
-      no: '02+', title: '他们说对了。', sub: 'README 搜索命中数随时间的变化。',
+      no: '02.2', title: '他们说对了。', sub: 'README 里提到 MITNC-1.0 的仓库数，每小时记一次。',
       jump: '看趋势 ↓', back: '回到名单 ↑',
       fallback: '趋势脚本没有加载出来。名单和统计不受影响。',
+      lead: '首屏的大数是本次打开页面时现查的，查不到时显示快照。下面每个点是一次成功的每小时查询。',
       rangeLabel: '时间范围',
       ranges: { h24: '24 小时', d7: '近 7 天', all: '全部' },
       main: 'README 搜索命中数',
-      last: '最后有效值', net: '24 小时净变化',
-      netNote: '最后有效值减去 24 小时前同口径的最近有效值，前后偏差不超过 60 分钟。这是搜索命中数的净变化，不是新增采用。',
-      insufficient: '样本不足',
-      none: '历史序列还没有记录。每小时第 17 分钟自动记录一次 README 搜索总数。',
-      rangeEmpty: '这个时间范围内没有采样点。',
+      last: '最新采样', net: '24 小时净变化', since: '较最早一次',
+      netNote: '要有 24 小时前（前后 1 小时内）的同查询、同版本采样才能算。这只是 README 搜索命中数的变化，不是新增采用。',
+      insufficient: '暂时算不出',
+      none: '还没有采样记录。',
+      rangeEmpty: '这段时间内没有采样点。',
       noneSnap: '当前快照总数：{n}（{t}）。',
-      start: '记录起点：{t}。共 {n} 个采样点。',
+      start: '共 {n} 个采样点，最早在 {t}。',
       single: '只有一个采样点：{t}，{v}。',
-      gap: '相邻采样间隔超过 90 分钟就不连线，缺失时段断开。',
-      legend: '口径', query: '{q} · 第 {v} 版',
-      readout: '{t} · {v} · 口径 {q}',
-      pointAria: '{t}，{v}，口径 {q}',
+      gap: '两次采样间隔超过 90 分钟就不连线。',
+      hint: '点任意一点，或用 Tab 键选中它，看那次采样的时间和命中数。',
+      legend: '查询', query: '{q} · 第 {v} 版',
+      readout: '{t} · {v} 个仓库',
+      pointAria: '{t}，{v} 个仓库，查询 {q}',
       chartAria: '{range}的 README 搜索命中数折线图，{n} 个采样点，从 {first} 的 {firstV} 到 {last} 的 {lastV}。',
-      table: { summary: '用表格查看数据', time: '时间（UTC）', value: 'README 搜索命中数', query: '口径', recent: '只列最近 {n} 个采样点。' },
+      table: { summary: '逐次采样（表格）', time: '时间（UTC）', value: '命中数', change: '比上一次', query: '查询', recent: '只列最近 {n} 个采样点。', first: '本时段起点', newQuery: '换了查询', gapRow: '隔了 {span} 没有采样', hm: '{h} 小时 {m} 分钟', mins: '{m} 分钟', dh: '{d} 天 {h} 小时' },
       found: {
-        title: '新发现（按首次发现时间）',
-        note: '首次发现、最近推送、首次采用是三个不同的事件。没有换证提交证据时不显示采用日。',
-        baseline: '基线导入 {n} 个（{t} 的快照），不计入当日新增。',
-        baselineNoTime: '基线导入 {n} 个，不计入当日新增。',
+        title: '新发现',
+        note: '首次发现、最近推送、首次采用是三件事。没有换证提交证据就不写采用日。',
+        baseline: '基线导入 {n} 个（快照 {t}），不算当日新增。',
+        baselineNoTime: '基线导入 {n} 个，不算当日新增。',
         none: '之后还没有记录到新发现。',
-        liveNote: '本次打开临时合并进来的仓库没有记录，不算在这里。',
+        liveNote: '本次打开临时查到的仓库不算新发现。',
         day: '{d}：{n} 个'
       },
       typed: {
         title: '旧规则关键词命中（第二视图）',
-        note: '这条线是每轮抽查里根目录许可证出现 NO CLAUDE 字样的仓库数，按旧规则统计；分母是当轮抽查数，和上面的 README 搜索总数不是同一个口径，所以单独画。它不是按模板分型的结果。',
-        name: '旧规则下抽查发现 NO CLAUDE 字样的仓库数',
+        note: '每轮抽查的根目录许可证里出现 NO CLAUDE 字样的仓库数。按旧规则统计。分母是当轮抽查数，和上面的 README 搜索总数不是一回事，所以单独画。这不是按模板分型的结果。',
+        name: '旧规则抽查中带 NO CLAUDE 字样的仓库数',
         rounds: '独立核验 {n} 轮',
-        none: '还没有两轮以上带核验时间的独立核验历史，所以只画主线。'
+        none: '还没有两轮带核验时间的独立核验历史，所以只画主线。'
       }
     },
     noclude: {
-      no: '02++', title: 'NO CLAUDE 相关项目', sub: '按仓库去重。不同查询口径的命中数不能相加。',
+      no: '02.3', title: 'NO CLAUDE 相关项目', sub: '不止 MITNC：其他 NO CLAUDE 许可证也在这里。按仓库去重，不同查询的命中数不能相加。',
       fallback: '这个视图的脚本没有加载出来。名单和趋势不受影响。',
       noData: '数据没有加载出来：快照和发现记录都读不到，这里不显示数字。',
       found: '本站已发现 {n} 个项目',
@@ -575,7 +578,7 @@ window.MITNC_I18N = {
       title: '替我写一份',
       tag: '互动戏仿 · PARODY',
       fallback: '公告生成器的脚本没有加载出来。',
-      intro: '填几项，生成一份写给 Anthropic 的安全公告。全部在本机排版：不发送、不上传、不改许可证。',
+      intro: '填几项，生成一份写给 Anthropic 的安全公告。',
       fields: {
         sign: '署名',
         signPh: '留空就是「一名独立开发者」',
@@ -590,7 +593,7 @@ window.MITNC_I18N = {
       tones: { serious: '一本正经', deadpan: '冷面讽刺', minimal: '极简拒绝' },
       regenerate: '重写措辞',
       reset: '恢复默认',
-      preview: '预览（导出前先看一眼）',
+      preview: '预览',
       actions: { text: '复制纯文本', md: '复制 Markdown', poster: '保存海报' },
       note: '署名和仓库只在本机排版，不会写进网址，也不会上传。这里没有发送按钮：公告不会替你发给任何人，也不会改任何许可证。',
       status: {
@@ -694,15 +697,15 @@ window.MITNC_I18N = {
       }
     },
     lookup: {
-      no: '02++',
+      no: '02.1',
       title: '查我的仓库',
       sub: '在名单里查一个公开仓库，看本站记下的证据。',
       jump: '查我的仓库 ↓',
       back: '回到名单 ↑',
       label: '仓库地址',
       placeholder: 'owner/repo',
-      hint: '写 owner/repo 或 https://github.com/owner/repo，末尾的斜杠和 .git 可以带上。',
-      privacy: '仅检查公开仓库。点击后浏览器会向 GitHub 请求所填项目。地址不写进本页地址栏，也不保存。',
+      hint: '末尾的斜杠和 .git 可省略。',
+      privacy: '仅检查公开仓库。地址不写进本页地址栏，也不保存。',
       fallback: '查仓库的脚本没有加载出来。',
       submit: '查仓库',
       clear: '清空',
@@ -1004,13 +1007,13 @@ window.MITNC_I18N = {
         btn: '我是 Anthropic',
         tag: '模拟 · SIMULATION',
         back: '返回',
-        note: '这是预览，不是真的拒客页。真正的 403 只在浏览器标识命中 Anthropic 爬虫时出现；这个预览不改浏览器标识，也不触发任何封站逻辑。'
+        note: '这是预览，不会真的封站。'
       },
       captcha: {
         btn: '反向验证码',
         tag: '彩蛋 · 不是真人验证',
         question: '请选择所有属于你自己写的代码。',
-        hint: '选完点「提交」；不想选就点「跳过」。它不阻挡阅读。',
+        hint: '不阻挡阅读。',
         submit: '提交',
         skip: '跳过',
         close: '关闭',
@@ -1035,7 +1038,7 @@ window.MITNC_I18N = {
         unlocked: '解锁：{title}（{at}）· 仅此设备',
         locked: '未解锁',
         tiers: { care: '已表达关切', committee: '成立安全委员会', unlimited: '内部模型不受限' },
-        at: { care: '10 次', committee: '100 次', unlimited: '1,000 次' }
+        at: { care: '10 次', committee: '25 次', unlimited: '50 次' }
       }
     },
     blocked: {
@@ -1173,7 +1176,7 @@ window.MITNC_I18N = {
       reason: 'Internal findings can be guarded, tested, and slowed down if needed. Once outside work spreads, they cannot do any of that.',
       note: 'The announcement limits the models it releases, not any employee’s permissions. The badge is our prop; no such card exists.',
       safetyLabel: 'Site-wide safety mode',
-      safetyHint: 'A performance switch. When on, the rest of this page is covered. Press Esc, click “Exit demo”, or refresh to leave.',
+      safetyHint: 'A parody switch. When on, the rest of this page is covered; press Esc, click “Exit demo”, or refresh to leave.',
       safetyTag: 'SITE-WIDE SAFETY MODE · PARODY',
       topInternal: 'Internal researcher',
       veil: 'For safety, this content is hidden',
@@ -1181,7 +1184,7 @@ window.MITNC_I18N = {
       safetyOff: 'Site-wide safety mode is off.'
     },
     ladder: {
-      no: '01+',
+      no: '01.1',
       title: 'Who built the ladder?',
       sub: 'Public research materials, one rung at a time. The barrier only lifts for some.',
       jump: 'Who built the ladder? ↓',
@@ -1424,9 +1427,9 @@ window.MITNC_I18N = {
       unlang: 'no language',
       badge: { keyword: 'keyword found, unclassified', unconfirmed: 'check inconclusive', unchecked: 'not checked' },
       ago: { now: 'just now', min: '{n} min ago', hour: '{n} h ago', day: '{n} d ago' },
-      note1: 'How this works: the GitHub search API matches “MITNC-1.0” in README files. The big number is the total number of matches when you opened the page; the API returns at most 1000 per query, so the list holds only',
-      note2: 'repos: the snapshot plus the top 100 by stars fetched when you opened the page, deduplicated. A README hit is not a relicensing. “Keyword found” means we sampled the LICENSE file in the repo root and found the words NO CLAUDE; it may be another license or a variant, not necessarily the MITNC template.',
-      noteStats: 'This snapshot ({t}): {sample} entries; {checked} repos sampled (picked by stars at the time, biased, not extrapolatable), {hits} with the words NO CLAUDE, across {owners} owner accounts; {unconfirmed} inconclusive, {unchecked} not checked.',
+      note1: 'How this works: a repo is listed when its README mentions MITNC-1.0. This list shows ',
+      note2: ' repos: the snapshot plus the top 100 by stars fetched when you opened the page. A README mention is not a relicensing; see the license type under “Show evidence” for that.',
+      noteStats: 'Snapshot ({t}): {checked} repos sampled, {hits} of them had the words NO CLAUDE in a license file ({owners} owner accounts); {unconfirmed} inconclusive, {unchecked} not checked. Sampled by stars, so biased.',
       noteStatsMissing: 'This snapshot carries no sampling stats.',
       noteHistory: 'History: {n} samples recorded, {first} to {last}.',
       noteHistoryNone: 'History: nothing recorded yet.',
@@ -1439,7 +1442,7 @@ window.MITNC_I18N = {
         shareDone: 'Filter link copied: ', shareManual: 'Copy failed. Copy it by hand: ', shareNone: 'No public site address is configured, so no filter link can be built.',
         shareShow: 'Filter link: ',
         justFound: 'Just discovered', randomVisit: 'Random visit',
-        countsNote: 'Filter counts cover the list on this page (the snapshot plus repos merged in when you opened the page), not the sampling denominator in the hero. Three templates are registered: MITNC-1.0, ApacheNC-1.0 and AGPLNC-1.0. A concrete type is shown only when a file matches one of them in full; repos with several licenses are listed under “NO CLAUDE related projects”.'
+        countsNote: 'Filter counts cover this page’s list only, not the sampled count at the top. Registered templates: MITNC-1.0, ApacheNC-1.0, AGPLNC-1.0. A type is shown only for a full template match; a repo with several licenses appears under each type.'
       },
       view: {
         foundSome: 'Only entries with a first-seen time, {n} in total, regardless of stars.',
@@ -1451,6 +1454,7 @@ window.MITNC_I18N = {
         visitNone: 'Nothing in the current filter is confirmed to contain an exclusion clause. A keyword hit under the old rule is not a confirmation; it waits for file verification.'
       },
       card: { evidence: 'Show evidence', found: 'first seen {t}', baseline: 'baseline import', noStars: 'stars not recorded', live: 'found when you opened the page' },
+      stampHelp: 'The NO CLAUDE stamp means the repo’s license file contains the words NO CLAUDE, or names Anthropic in an exclusion clause. No stamp means we have not read either in a license file. Check the evidence status under “Show evidence” to see whether the license was actually changed. Verification runs hourly for up to 80 repos each time.',
       ev: {
         title: 'Evidence · {name}', close: 'Close',
         note: 'This describes the file text only. It is not a legal conclusion.',
@@ -1514,45 +1518,47 @@ window.MITNC_I18N = {
       }
     },
     trend: {
-      no: '02+', title: 'THEY CALLED IT.', sub: 'How the README search hit count changed over time.',
+      no: '02.2', title: 'THEY CALLED IT.', sub: 'Repos whose README mentions MITNC-1.0, recorded once an hour.',
       jump: 'See the trend ↓', back: 'Back to the list ↑',
       fallback: 'The trend script did not load. The list and the stats are unaffected.',
+      lead: 'The big number at the top is checked live when you open the page; if the API fails, it falls back to the snapshot. Each point below is one successful hourly search.',
       rangeLabel: 'Time range',
       ranges: { h24: '24 hours', d7: 'Last 7 days', all: 'All' },
       main: 'README search hits',
-      last: 'Last valid value', net: 'Net change in 24 hours',
-      netNote: 'The last valid value minus the nearest valid value of the same query 24 hours earlier, within 60 minutes either way. This is the net change in search hits, not new adoptions.',
-      insufficient: 'not enough samples',
-      none: 'Nothing recorded in the history yet. The README search total is recorded once an hour at minute 17.',
+      last: 'Latest sample', net: 'Net change in 24 hours', since: 'Since the first sample',
+      netNote: 'Needs a sample from the same query and version about 24 hours earlier (within 1 hour). This is the change in README search hits, not new adoptions.',
+      insufficient: 'can’t tell yet',
+      none: 'No samples yet.',
       rangeEmpty: 'No samples in this time range.',
-      noneSnap: 'Snapshot total right now: {n} ({t}).',
-      start: 'Recording started at {t}. {n} samples in total.',
+      noneSnap: 'Current snapshot total: {n} ({t}).',
+      start: '{n} samples in total, earliest at {t}.',
       single: 'Only one sample: {t}, {v}.',
-      gap: 'Points more than 90 minutes apart are not joined; missing periods break the line.',
+      gap: 'Samples more than 90 minutes apart are not joined by a line.',
+      hint: 'Click any dot, or Tab to it, to see that sample’s time and hit count.',
       legend: 'Query', query: '{q} · version {v}',
-      readout: '{t} · {v} · query {q}',
-      pointAria: '{t}, {v}, query {q}',
+      readout: '{t} · {v} repos',
+      pointAria: '{t}, {v} repos, query {q}',
       chartAria: 'Line chart of README search hits over {range}: {n} samples, from {firstV} at {first} to {lastV} at {last}.',
-      table: { summary: 'View the data as a table', time: 'Time (UTC)', value: 'README search hits', query: 'Query', recent: 'Only the latest {n} samples are listed.' },
+      table: { summary: 'Samples (table)', time: 'Time (UTC)', value: 'Hits', change: 'Change', query: 'Query', recent: 'Only the latest {n} samples are listed.', first: 'start of range', newQuery: 'new query', gapRow: 'No samples for {span}', hm: '{h} h {m} min', mins: '{m} min', dh: '{d} d {h} h' },
       found: {
-        title: 'New discoveries (by first-seen time)',
+        title: 'New discoveries',
         note: 'First seen, last push and first adoption are three different events. No adoption date is shown without relicensing commit evidence.',
         baseline: '{n} baseline imports (snapshot of {t}), not counted as new on any day.',
         baselineNoTime: '{n} baseline imports, not counted as new on any day.',
         none: 'No new discoveries recorded since then.',
-        liveNote: 'Repos merged in temporarily when you opened the page are not recorded and are not counted here.',
+        liveNote: 'Repos found live when you opened the page do not count as new discoveries.',
         day: '{d}: {n}'
       },
       typed: {
         title: 'Old-rule keyword hits (second view)',
-        note: 'This line is the number of repos whose root license file contained the words NO CLAUDE in each sampling round, counted under the old rule. Its denominator is the number sampled that round, not the README search total above, so it is drawn separately. It is not a breakdown by template.',
-        name: 'Repos with NO CLAUDE in the root license under the old rule, per sampling round',
+        note: 'The number of repos whose root license file contained the words NO CLAUDE in each sampling round, counted under the old rule. Its denominator is the number sampled that round, not the README search total above, so it is drawn separately. It is not a breakdown by template.',
+        name: 'Repos with NO CLAUDE in the root license under the old rule',
         rounds: '{n} independent verification rounds',
         none: 'There is no independent verification history with at least two rounds and check times, so only the main line is drawn.'
       }
     },
     noclude: {
-      no: '02++', title: 'NO CLAUDE related projects', sub: 'Deduplicated by repo. Hit counts from different queries cannot be added up.',
+      no: '02.3', title: 'NO CLAUDE related projects', sub: 'Beyond MITNC: other NO CLAUDE licenses too. Deduplicated by repo; hit counts from different queries cannot be added up.',
       fallback: 'The script for this view did not load. The list and the trend are unaffected.',
       noData: 'The data did not load: neither the snapshot nor the discovery records could be read, so no numbers are shown here.',
       found: 'This site has found {n} projects',
@@ -1636,7 +1642,7 @@ window.MITNC_I18N = {
       title: 'Write one for me',
       tag: 'PARODY · INTERACTIVE',
       fallback: 'The notice generator script did not load.',
-      intro: 'Fill in a few fields and get a safety notice addressed to Anthropic. Everything is laid out on your own machine: nothing is sent, uploaded or relicensed.',
+      intro: 'Fill in a few fields and get a safety notice addressed to Anthropic.',
       fields: {
         sign: 'Signature',
         signPh: 'Leave empty for “an independent developer”',
@@ -1651,7 +1657,7 @@ window.MITNC_I18N = {
       tones: { serious: 'Dead serious', deadpan: 'Deadpan', minimal: 'Minimal refusal' },
       regenerate: 'Reword',
       reset: 'Reset',
-      preview: 'Preview (look before you export)',
+      preview: 'Preview',
       actions: { text: 'Copy plain text', md: 'Copy Markdown', poster: 'Save poster' },
       note: 'Your signature and repository are only laid out locally. They are never written into the address bar or uploaded. There is no send button: this notice is not sent to anyone and changes no license.',
       status: {
@@ -1755,15 +1761,15 @@ window.MITNC_I18N = {
       }
     },
     lookup: {
-      no: '02++',
+      no: '02.1',
       title: 'Check my repo',
       sub: 'Look up a public repo in the list and read the evidence we recorded.',
       jump: 'Check my repo ↓',
       back: 'Back to the list ↑',
       label: 'Repo address',
       placeholder: 'owner/repo',
-      hint: 'Write owner/repo or https://github.com/owner/repo. A trailing slash and .git are fine.',
-      privacy: 'Public repos only. When you submit, your browser requests the project you entered from GitHub. The address is not put in this page’s address bar and is not saved.',
+      hint: 'A trailing slash and .git are optional.',
+      privacy: 'Public repos only. The address is not put in this page’s address bar and is not saved.',
       fallback: 'The lookup script did not load.',
       submit: 'Check repo',
       clear: 'Clear',
@@ -2065,13 +2071,13 @@ window.MITNC_I18N = {
         btn: 'I am Anthropic',
         tag: 'SIMULATION',
         back: 'Go back',
-        note: 'This is a preview, not the real refusal page. The real 403 only appears when the browser identifies itself as an Anthropic crawler; this preview does not change your browser identity and triggers no blocking logic.'
+        note: 'This is a preview. It does not block anything.'
       },
       captcha: {
         btn: 'Reverse captcha',
         tag: 'EASTER EGG · NOT A HUMAN CHECK',
         question: 'Select all the code you wrote yourself.',
-        hint: 'Press Submit when you are done, or Skip if you would rather not. It never blocks reading.',
+        hint: 'It never blocks reading.',
         submit: 'Submit',
         skip: 'Skip',
         close: 'Close',
@@ -2096,7 +2102,7 @@ window.MITNC_I18N = {
         unlocked: 'Unlocked: {title} ({at}) · this device only',
         locked: 'locked',
         tiers: { care: 'Concern expressed', committee: 'Safety committee formed', unlimited: 'Internal models unrestricted' },
-        at: { care: '10 kicks', committee: '100 kicks', unlimited: '1,000 kicks' }
+        at: { care: '10 kicks', committee: '25 kicks', unlimited: '50 kicks' }
       }
     },
     blocked: {

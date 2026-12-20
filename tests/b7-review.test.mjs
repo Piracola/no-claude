@@ -335,7 +335,7 @@ test('7 第二视图的标题和数值一致：数值是旧规则关键词命中
 test('8 index.html 的兜底文案和 i18n 一致：三种模板', () => {
   assert.ok(!html.includes('已登记的模板只有 MITNC-1.0'));
   assert.ok(html.includes(I18N.zh.list.filters.countsNote));
-  assert.ok(html.includes('MITNC-1.0、ApacheNC-1.0、AGPLNC-1.0 三种'));
+  assert.ok(html.includes('MITNC-1.0、ApacheNC-1.0、AGPLNC-1.0'));
 });
 
 /* ---------- 9 版本说明 ---------- */

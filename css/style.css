@@ -372,6 +372,11 @@ main.shake { animation: shake 0.36s linear; }
 .rv { opacity: 0; transform: translateY(16px); transition: opacity .55s var(--ease), transform .55s var(--ease); }
 .rv.in { opacity: 1; transform: none; }
 
+/* ---------- 宽屏：正文居中，最多 1480px ---------- */
+@media (min-width: 1680px) {
+  .topbar, main, .foot { max-width: 1480px; margin-left: auto; margin-right: auto; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); }
+}
+
 @media (max-width: 1080px) {
   .memes { column-count: 2; }
   .tone { grid-template-columns: 1fr; }

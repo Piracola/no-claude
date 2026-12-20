@@ -296,6 +296,10 @@
   .desk-stamp { font-size: 13px; }
 }
 
+.foot-safety { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 20px; }
+.foot-safety .pass-switch { font-size: 13px; }
+.foot-safety-hint { font-size: 13px; color: var(--dim); }
+
 @media (prefers-reduced-motion: reduce) {
   .pass-arm { transition: none; }
   .desk-stamp { animation: none; }

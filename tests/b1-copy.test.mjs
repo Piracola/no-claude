@@ -65,8 +65,8 @@ test('页面不把抽查说成「星标前 500 名」', () => {
   const text = JSON.stringify(I18N) + html + JSON.stringify(MEMES);
   assert.ok(!text.includes('前 500'));
   assert.ok(!/top 500/.test(text));
-  assert.ok(I18N.zh.list.noteStats.includes('当次按星标选取'));
-  assert.ok(I18N.en.list.noteStats.includes('picked by stars at the time'));
+  assert.ok(I18N.zh.list.noteStats.includes('按星标取'));
+  assert.ok(I18N.en.list.noteStats.includes('Sampled by stars'));
 });
 
 test('卡片徽章按 B1 口径，全站不再出现「已核实」', () => {

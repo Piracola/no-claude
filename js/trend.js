@@ -164,8 +164,11 @@
 
   function tickLabel(t, range, spanMs) {
     var d = new Date(t);
-    if (range === 'h24') return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+    var hm = pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+    if (range === 'h24') return hm;
     if (spanMs > 400 * DAY_MS) return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+    /* 四天以内的跨度只写月日会重复（五个刻度挤在三四天里）：带上小时和分钟 */
+    if (spanMs < 4 * DAY_MS) return pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + hm;
     return pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
   }
 
@@ -261,6 +264,9 @@
       return '<span style="top:' + k.y.toFixed(2) + '%">' + esc(fmt(k.v)) + '</span>';
     }).join('') + '</div>';
     html += '<div class="trend-area">';
+    html += '<div class="trend-grid" aria-hidden="true">' + chart.ticksY.map(function (k) {
+      return '<span style="top:' + k.y.toFixed(2) + '%"></span>';
+    }).join('') + '</div>';
     html += '<svg class="trend-svg" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="' + esc(aria) + '">';
     html += chart.lines.map(function (l) {
       return '<polyline class="trend-line trend-s' + l.index + '" vector-effect="non-scaling-stroke" points="' +
@@ -294,6 +300,34 @@
     return html;
   }
 
+  function spanLabel(T, ms) {
+    var mins = Math.round(ms / 60000);
+    var h = Math.floor(mins / 60);
+    var d = Math.floor(h / 24);
+    var tb = T.table || {};
+    if (d >= 1) return tpl(tb.dh || '{d} d {h} h', { d: d, h: h % 24 });
+    if (h >= 1) return tpl(tb.hm || '{h} h {m} min', { h: h, m: mins % 60 });
+    return tpl(tb.mins || '{m} min', { m: mins });
+  }
+
+  /* 主表：每次采样一行，写出比上一次多了多少；中间断了也写进去。 */
+  function mainTable(T, rows) {
+    var shown = rows.slice(-MAX_TABLE_ROWS);
+    var start = rows.length - shown.length;
+    var tb = T.table || {};
+    var html = '<details class="trend-table"><summary>' + esc(tb.summary) + '</summary>';
+    if (shown.length < rows.length) html += '<p class="trend-note">' + esc(tpl(tb.recent, { n: fmt(shown.length) })) + '</p>';
+    html += '<table><thead><tr>' + [tb.time, tb.value, tb.change, tb.query].map(function (h) { return '<th scope="col">' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    html += shown.map(function (p, i) {
+      var prev = i ? shown[i - 1] : (start > 0 ? rows[start - 1] : null);
+      var gap = prev && p.t - prev.t > GAP_MS ? '<tr class="trend-gaprow"><td colspan="4">' + esc(tpl(tb.gapRow, { span: spanLabel(T, p.t - prev.t) })) + '</td></tr>' : '';
+      var change = !prev ? esc(tb.first) : (prev.query === p.query && prev.queryVersion === p.queryVersion ? esc((p.v - prev.v > 0 ? '+' : '') + fmt(p.v - prev.v)) : esc(tb.newQuery));
+      return gap + '<tr><td>' + esc(utcLabel(p.iso)) + '</td><td>' + esc(fmt(p.v)) + '</td><td>' + change + '</td><td>' + esc(queryLabel(T, p)) + '</td></tr>';
+    }).join('');
+    html += '</tbody></table></details>';
+    return html;
+  }
+
   function kpis(T, pts) {
     var net = netChange(pts);
     var last = pts.length ? pts[pts.length - 1] : null;
@@ -303,6 +337,11 @@
     html += '<div class="trend-kpi"><span class="trend-k">' + esc(T.net) + '</span><span class="trend-v">' +
       (net.ok ? esc((net.value > 0 ? '+' : '') + fmt(net.value)) : esc(T.insufficient)) +
       '</span><span class="trend-t">' + (net.ok ? esc(utcLabel(net.base.iso)) : '') + '</span></div>';
+    if (last && pts.length > 1 && seriesOf(pts).length === 1) {
+      var delta = last.v - pts[0].v;
+      html += '<div class="trend-kpi"><span class="trend-k">' + esc(T.since) + '</span><span class="trend-v">' + esc((delta > 0 ? '+' : '') + fmt(delta)) +
+        '</span><span class="trend-t">' + esc(utcLabel(pts[0].iso)) + '</span></div>';
+    }
     html += '</div><p class="trend-note">' + esc(T.netNote) + '</p>';
     return html;
   }
@@ -356,6 +395,7 @@
     html += RANGES.map(function (r) {
       return '<button type="button" data-range="' + r + '" aria-pressed="' + (r === range) + '">' + esc((T.ranges && T.ranges[r]) || r) + '</button>';
     }).join('') + '</div>';
+    html += '<p class="trend-lead">' + esc(T.lead) + '</p>';
     html += kpis(T, pts);
     if (!pts.length) {
       html += '<p class="trend-none">' + esc(T.none) + '</p>';
@@ -371,11 +411,8 @@
         html += '<p class="trend-none">' + esc(T.rangeEmpty) + '</p>';
       }
       html += '<p class="trend-note">' + esc(tpl(T.start, { t: utcLabel(pts[0].iso), n: fmt(pts.length) })) + '</p>';
-      html += table(T, inR, [
-        { label: T.table.time, value: function (p) { return utcLabel(p.iso); } },
-        { label: T.table.value, value: function (p) { return fmt(p.v); } },
-        { label: T.table.query, value: function (p) { return queryLabel(T, p); } }
-      ]);
+      html += '<p class="trend-hint">' + esc(T.hint) + '</p>';
+      html += mainTable(T, inR);
     }
     html += foundBlock(T, ctx, range, nowMs);
     html += typedBlock(T, pts);

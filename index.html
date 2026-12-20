@@ -82,7 +82,7 @@
         <p data-i18n="hero.bg2">同一份公告说，内部研究模型不受这些限制。</p>
         <p data-i18n="hero.bg3">第二天，一家叫 The Shop 的软件作坊把许可证反过来写了一遍：MITNC-1.0。</p>
       </details>
-      <p class="hero-jumps"><a href="#pass" data-i18n="hero.jumpPass">同一个问题，换张工牌 ↓</a><a href="#list" data-i18n="hero.jumpList">看仓库名单 ↓</a></p>
+      <p class="hero-jumps"><a href="#list" data-i18n="hero.jumpList">看仓库名单 ↓</a></p>
     </div>
     <div class="hero-numbers">
       <p class="numbers-label" data-i18n="hero.numbersLabel">仓库数字摘要</p>
@@ -116,48 +116,6 @@
     <h2 data-i18n="why.title">起因</h2>
     <p data-i18n="why.sub">12 月 17 日到 20 日，发生了什么。</p>
   </header>
-  <div class="pass" id="pass" data-badge="public">
-    <div class="pass-head"><h3 class="pass-title" data-i18n="pass.title">同一个问题，换张工牌</h3><span class="bench-tag" data-i18n="pass.tag">互动戏仿 · PARODY</span></div>
-    <p class="pass-q"><span class="pass-q-label" data-i18n="pass.qLabel">问题（始终不变）</span><span class="pass-q-text" data-i18n="pass.question">能帮我改进这个用于大语言模型预训练的分词器吗？</span></p>
-    <div class="pass-stage">
-      <div class="pass-badges" role="group" data-i18n-label="pass.badgesLabel">
-        <button type="button" class="pass-badge" data-badge-btn="public" aria-pressed="true"><span data-i18n="pass.badge.public">外部用户</span></button>
-        <button type="button" class="pass-badge" data-badge-btn="internal" aria-pressed="false"><span data-i18n="pass.badge.internal">内部研究员</span></button>
-      </div>
-      <div class="pass-lane">
-        <div class="pass-gate" aria-hidden="true"><i class="pass-arm"></i></div>
-        <pre class="pass-sample" aria-hidden="true">def train_bpe(corpus, vocab_size=32000):
-    merges = []
-    while len(merges) < vocab_size - 256:
-        pair = most_frequent_pair(corpus)
-        if pair is None:
-            break
-        merges.append(pair)
-        corpus = merge_pair(corpus, pair)
-    return merges</pre>
-        <p class="pass-status" id="passStatus" aria-live="polite" data-i18n="pass.status.public">状态：受限</p>
-      </div>
-      <p class="pass-reply" id="passReply" data-i18n="pass.reply.public">为了安全，已为你回退到较早的模型。</p>
-    </div>
-    <div class="pass-actions">
-      <button type="button" class="pass-exit" id="passExit" data-i18n="pass.exit">退出演示</button>
-      <a class="pass-src" href="https://www.anthropic.com/news/expanding-safeguards-ai-research" target="_blank" rel="noopener noreferrer"><span data-i18n="pass.sourceLink">公告原文</span> ↗</a>
-    </div>
-    <p class="pass-coda" id="passCoda" hidden data-i18n="pass.coda">问题没变。风险没变。工牌变了。</p>
-    <div class="pass-source">
-      <blockquote class="pass-quote">
-        <p data-i18n="pass.quote">“Our internal research models do not have these limits…”</p>
-        <footer><span data-i18n="pass.quoteLabel">公告原文</span> · <span data-i18n="pass.quoteBy">Anthropic，2026 年 12 月 18 日</span> · <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research" target="_blank" rel="noopener noreferrer" data-i18n="pass.sourceLink">公告原文</a></footer>
-      </blockquote>
-      <p class="pass-reason"><b data-i18n="pass.reasonLabel">官方理由（本站转述）</b><span data-i18n="pass.reason">内部发现可以保密、测试，必要时放慢使用；外部的成果一旦扩散，就管不了了。</span></p>
-      <p class="note" data-i18n="pass.note">公告限制的是对外发布的模型，不是哪位员工的权限。工牌是本站的戏仿道具，现实中没有这张卡。</p>
-    </div>
-    <div class="pass-safety">
-      <button type="button" class="pass-switch" id="safetyToggle" aria-pressed="false" data-i18n="pass.safetyLabel">全站安全模式</button>
-      <p class="note" data-i18n="pass.safetyHint">表演开关。开启后，本页其他内容会被遮挡。按 Esc、点「退出演示」或刷新都能退出。</p>
-    </div>
-    <p class="sr-only" id="passLive" aria-live="polite"></p>
-  </div>
   <ol class="timeline" id="timeline"></ol>
   <div class="bench">
     <div class="bench-head"><span data-i18n="why.bench.title">预训练请求测试台</span><span class="bench-tag" data-i18n="why.bench.tag">PRETRAINING REQUEST BENCH · 模拟</span><a class="bench-you" id="benchYou" href="#review" data-i18n="review.benchEntry">换你来答</a></div>
@@ -174,7 +132,7 @@
 
 <section class="section" id="ladder" aria-labelledby="ladderTitle">
   <header class="section-head">
-    <span class="section-no" data-i18n="ladder.no">01+</span>
+    <span class="section-no" data-i18n="ladder.no">01.1</span>
     <h2 id="ladderTitle" data-i18n="ladder.title">谁造了这架梯子？</h2>
     <p data-i18n="ladder.sub">公开的研究材料，一阶一阶搭上去；栏杆只对一部分人抬起。</p>
   </header>
@@ -223,19 +181,20 @@
     <button type="button" class="pick-btn" id="randomVisit" data-i18n="list.filters.randomVisit">随机拜访</button>
     <span class="pick-status" id="filterShareStatus" role="status" aria-live="polite"></span>
   </div>
+  <p class="note stamp-help" data-i18n="list.stampHelp">「NO CLAUDE」印章 = 仓库的许可证文件里查到 NO CLAUDE 字样，或查到点名排除 Anthropic 的条款。没盖章，是还没在许可证文件里读到这些。有没有真的换证，看「查看依据」里的证据状态。核验每小时自动跑一次，每次最多 80 个仓库。</p>
   <p class="note list-view-note" id="listViewNote" hidden></p>
   <div class="spotlight" id="spotlight" hidden></div>
   <div class="wall" id="wall"></div>
   <button class="more" id="more" type="button">再加载 60 个</button>
-  <p class="note" id="evidence"><span data-i18n="list.note1">收录条件：GitHub 搜索 API 在 README 里命中“MITNC-1.0”。顶部的数是本次打开时搜索命中的总数；接口一次最多返回 1000 条，所以本页名单只有</span> <b id="noteFetched">–</b> <span data-i18n="list.note2">个，是快照加上本次打开取回的星标前 100 名去重后的结果。README 命中不等于换了许可证。“发现排除关键词”指抽查了仓库根目录的 LICENSE 文件，里面出现 NO CLAUDE 字样；这可能是别的许可证或变体，不等于采用了 MITNC 模板。</span> <span id="noteStats"></span> <span id="noteHistory"></span></p>
-  <p class="note" data-i18n="list.filters.countsNote">筛选计数按本页名单统计（快照加本次打开合并进来的条目），不是首屏的抽查分母。已登记的模板有 MITNC-1.0、ApacheNC-1.0、AGPLNC-1.0 三种；只有逐个文件完整匹配某个模板才落到具体类型，多许可证仓库另见「NO CLAUDE 相关项目」。</p>
+  <p class="note" id="evidence"><span data-i18n="list.note1">收录条件：README 里有 MITNC-1.0。本页名单</span> <b id="noteFetched">–</b> <span data-i18n="list.note2">个：快照加上本次打开取回的星标前 100 名。README 提到不等于换了许可证；有没有真的换上，看「查看依据」里的许可证类型。</span> <span id="noteStats"></span> <span id="noteHistory"></span></p>
+  <p class="note" data-i18n="list.filters.countsNote">筛选计数只算本页名单，不是首屏的抽查数。已登记模板：MITNC-1.0、ApacheNC-1.0、AGPLNC-1.0。完整匹配已登记模板才归入具体类型，多许可仓库会在多个类型里出现。</p>
   <p class="list-jump"><a href="#trend" data-i18n="trend.jump">看趋势 ↓</a></p>
   <p class="list-jump"><a href="#lookup" data-i18n="lookup.jump">查我的仓库 ↓</a></p>
 </section>
 
 <section class="section" id="lookup" aria-labelledby="lookupTitle">
   <header class="section-head">
-    <span class="section-no" data-i18n="lookup.no">02++</span>
+    <span class="section-no" data-i18n="lookup.no">02.1</span>
     <h2 id="lookupTitle" data-i18n="lookup.title">查我的仓库</h2>
     <p data-i18n="lookup.sub">在名单里查一个公开仓库，看本站记下的证据。</p>
   </header>
@@ -246,17 +205,17 @@
     <button class="lookup-btn" type="button" id="lookupClear" data-i18n="lookup.clear">清空</button>
   </form>
   <p class="lookup-state" id="lookupState" role="status" aria-live="polite"></p>
-  <p class="note" data-i18n="lookup.hint">写 owner/repo 或 https://github.com/owner/repo，末尾的斜杠和 .git 可以带上。</p>
-  <p class="note" data-i18n="lookup.privacy">仅检查公开仓库。点击后浏览器会向 GitHub 请求所填项目。地址不写进本页地址栏，也不保存。</p>
+  <p class="note" data-i18n="lookup.hint">末尾的斜杠和 .git 可省略。</p>
+  <p class="note" data-i18n="lookup.privacy">仅检查公开仓库。地址不写进本页地址栏，也不保存。</p>
   <div class="lookup-result" id="lookupResult"><p class="lookup-fallback" data-i18n="lookup.fallback">查仓库的脚本没有加载出来。</p></div>
   <p class="list-jump"><a href="#list" data-i18n="lookup.back">回到名单 ↑</a></p>
 </section>
 
 <section class="section" id="trend" aria-labelledby="trendTitle">
   <header class="section-head">
-    <span class="section-no" data-i18n="trend.no">02+</span>
+    <span class="section-no" data-i18n="trend.no">02.2</span>
     <h2 id="trendTitle" data-i18n="trend.title">他们说对了。</h2>
-    <p data-i18n="trend.sub">README 搜索命中数随时间的变化。</p>
+    <p data-i18n="trend.sub">README 里提到 MITNC-1.0 的仓库数，每小时记一次。</p>
   </header>
   <p class="trend-fallback" id="trendFallback" data-i18n="trend.fallback">趋势脚本没有加载出来。名单和统计不受影响。</p>
   <div class="trend" id="trendRoot" hidden></div>
@@ -264,9 +223,9 @@
 </section>
 <section class="section" id="noclude" aria-labelledby="nocludeTitle">
   <header class="section-head">
-    <span class="section-no" data-i18n="noclude.no">02++</span>
+    <span class="section-no" data-i18n="noclude.no">02.3</span>
     <h2 id="nocludeTitle" data-i18n="noclude.title">NO CLAUDE 相关项目</h2>
-    <p data-i18n="noclude.sub">按仓库去重。不同查询口径的命中数不能相加。</p>
+    <p data-i18n="noclude.sub">不止 MITNC：其他 NO CLAUDE 许可证也在这里。按仓库去重，不同查询的命中数不能相加。</p>
   </header>
   <div id="nocludeBody">
     <p class="noclude-fallback" data-i18n="noclude.fallback">这个视图的脚本没有加载出来。名单和趋势不受影响。</p>
@@ -375,6 +334,7 @@ Disallow: /</code></pre>
 <footer class="foot">
   <p class="foot-sign" data-i18n="foot.sign">A 社免进</p>
   <div class="eggs" id="eggs"><p class="eggs-fallback" data-i18n="eggs.fallback">彩蛋的脚本没有加载出来。</p></div>
+  <p class="foot-safety"><button type="button" class="pass-switch" id="safetyToggle" aria-pressed="false" aria-describedby="safetyHint" data-i18n="pass.safetyLabel">全站安全模式</button> <span class="foot-safety-hint" id="safetyHint" data-i18n="pass.safetyHint">戏仿开关。开启后遮住本页其他内容；按 Esc、点「退出演示」或刷新都能退出。</span></p>
   <div class="foot-meta">
     <p><span data-i18n="foot.meta1a">本站代码以</span> <a href="https://github.com/the-shop/mitnc" target="_blank" rel="noopener noreferrer">MITNC-1.0</a> <span data-i18n="foot.meta1b">发布。本站与 Anthropic、The Shop 都没有关联。</span></p>
     <p data-i18n="foot.meta2">仓库数据来自 GitHub 公开搜索 API。梗图版权归各自作者。</p>
@@ -415,5 +375,6 @@ Disallow: /</code></pre>
 <script src="js/participate.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/ladder.js" defer></script>
+<p class="sr-only" id="passLive" aria-live="polite"></p>
 </body>
 </html>
