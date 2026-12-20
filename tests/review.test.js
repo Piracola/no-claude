@@ -127,3 +127,22 @@ test('条形码由编号固定算出', () => {
   assert.notDeepEqual(R.bars('MITNC-R-0001'), R.bars('MITNC-R-0002'));
   assert.equal(R.bars('MITNC-R-0001').length, 22);
 });
+test('浏览器返回：只有地址栏带着有效的回执参数、且和当前不同才重画', () => {
+  const s = { index: 4, decision: 'deny' };
+  /* 只是锚点跳转：地址栏没有回执参数，不动当前结果 */
+  assert.equal(R.applyLocation(s, ''), false);
+  assert.equal(R.applyLocation(s, '?lang=zh'), false);
+  assert.deepEqual(s, { index: 4, decision: 'deny' });
+  /* 和当前一样：不重画 */
+  assert.equal(R.applyLocation(s, '?case=paper&decision=deny&v=1'), false);
+  /* 参数无效：不重画，也不清掉用户刚做的审批 */
+  assert.equal(R.applyLocation(s, '?case=nope&decision=deny&v=1'), false);
+  assert.equal(R.applyLocation(s, '?case=paper&decision=maybe&v=1'), false);
+  assert.equal(R.applyLocation(s, '?case=paper&decision=deny&v=2'), false);
+  assert.deepEqual(s, { index: 4, decision: 'deny' });
+  /* 有效的不同组合：重画 */
+  assert.equal(R.applyLocation(s, '?case=tokenizer&decision=approve&v=1'), true);
+  assert.deepEqual(s, { index: 0, decision: 'approve' });
+  assert.equal(R.applyLocation(s, '?case=paper&v=1'), true);
+  assert.deepEqual(s, { index: 4, decision: null });
+});
