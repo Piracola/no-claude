@@ -468,6 +468,8 @@
     drawTicker();
     drawAll();
     reveal(document);
+    if (window.MITNC_REVIEW) window.MITNC_REVIEW.init({ T: T, tpl: tpl, reduceMotion: reduceMotion });
+    if (window.MITNC_PASS) window.MITNC_PASS.init({ T: T, tpl: tpl, reduceMotion: reduceMotion });
 
     live.classList.add('snap');
     $('#liveText').textContent = tpl(T.live.snap, { t: stamp(snapAt) });
@@ -515,7 +517,9 @@
   $('#langBtn').addEventListener('click', function () {
     var next = LANG === 'zh' ? 'en' : 'zh';
     try { localStorage.setItem('mitnc-lang', next); } catch (e) { /* 存不了就靠地址栏参数 */ }
-    location.search = '?lang=' + next;
+    var params = new URLSearchParams(location.search);
+    params.set('lang', next);
+    location.search = '?' + params.toString();
   });
   $$('.nav a').forEach(function (a) {
     a.addEventListener('click', function (e) {
@@ -525,7 +529,7 @@
       el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
       el.setAttribute('tabindex', '-1');
       el.focus({ preventScroll: true });
-      try { history.replaceState(null, '', a.getAttribute('href')); } catch (err) { /* 沙箱里不让改地址栏，不影响滚动 */ }
+      try { history.replaceState(null, '', location.pathname + location.search + a.getAttribute('href')); } catch (err) { /* 沙箱里不让改地址栏，不影响滚动 */ }
     });
   });
   if ('IntersectionObserver' in window) {

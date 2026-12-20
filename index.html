@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#F4F4F0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23F4F4F0'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23E61919' stroke-width='6'/%3E%3Cpath d='M14 50 50 14' stroke='%23E61919' stroke-width='6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/review.css">
 <script>
   if (/ClaudeBot|Claude-User|Claude-Web|Claude-SearchBot|anthropic-ai/i.test(navigator.userAgent)) window.MITNC_BLOCKED = true;
 </script>
@@ -38,27 +39,51 @@
  </nav>
   <button class="lang" id="langBtn" type="button" data-i18n="brand.langBtn" data-i18n-label="brand.langLabel">EN</button>
   <span class="live" id="live" aria-live="polite"><i class="live-dot"></i><span id="liveText" data-i18n="live.counting">正在数…</span></span>
+  <div class="safety-bar" id="safetyBar" hidden>
+    <span class="safety-tag" data-i18n="pass.safetyTag">全站安全模式 · 互动戏仿</span>
+    <span class="safety-veil-text" id="safetyVeilText" data-i18n="pass.veil">为了安全，内容已隐藏</span>
+    <button type="button" class="safety-btn" id="safetyInternal" aria-pressed="false" data-i18n="pass.topInternal">内部研究员</button>
+    <button type="button" class="safety-btn safety-exit" id="safetyExit" data-i18n="pass.exit">退出演示</button>
+  </div>
 </header>
 
 <main id="top">
 
-<section class="hero">
+<section class="hero" id="review" aria-labelledby="heroTitle">
   <div class="hero-left">
-   <p class="eyebrow">MIT + NO CLAUDE · MITNC-1.0</p>
-    <h1 class="headline" data-i18n-html="hero.headline">把 A 社<br>关在门外的<br>仓库</h1>
-    <p class="lede" data-i18n="hero.lede">2026 年 12 月 18 日，Anthropic（下称 A 社）宣布下一代 Opus 不再帮外部用户做预训练研究，自己的内部模型不受限。第二天，一家叫 The Shop 的软件作坊把许可证反过来写了一遍。</p>
-   <blockquote class="quote">
-      <p data-i18n="hero.quote">“We expect this approach to be unpopular…”</p>
-      <footer>—— <span data-i18n="hero.quoteBy">Sam McCandlish，Anthropic 联合创始人</span><span data-i18n="hero.quoteSep">，</span><a href="https://www.anthropic.com/news/expanding-safeguards-ai-research" target="_blank" rel="noopener noreferrer" data-i18n="hero.quoteLink">公告原文</a></footer>
-   </blockquote>
-    <p class="punch" data-i18n="hero.punch">他们说对了。</p>
- </div>
- <div class="hero-right">
-    <p class="counter-label" data-i18n="hero.counterLabel">README 里写着 MITNC-1.0 的仓库</p>
-   <p class="counter" id="counter" aria-live="polite">0</p>
-    <p class="counter-sub" id="counterSub" data-i18n="hero.counterSub0">正在问 GitHub…</p>
-    <button class="kick" id="kickBtn" type="button"><span data-i18n="hero.kick">让 A 社下桌</span><b id="kickCount">×0</b></button>
- </div>
+    <p class="eyebrow" data-i18n="hero.eyebrow">MITNC 开发者公告 · 互动戏仿</p>
+    <h1 class="headline" id="heroTitle" data-i18n-html="hero.headline">Anthropic<br>说得对。</h1>
+    <p class="lede" data-i18n="hero.lede">用 AI 加速 AI 研究，确实有风险。</p>
+    <p class="turn" data-i18n="hero.turn">所以我们决定，先从 Anthropic 开始。</p>
+  </div>
+  <div class="hero-right">
+    <div class="desk" id="desk" role="group" data-i18n-label="review.aria">
+      <p class="desk-fallback" data-i18n="review.fallback">审批台脚本没有加载出来。</p>
+    </div>
+  </div>
+  <div class="hero-more">
+    <div class="hero-source">
+      <blockquote class="quote">
+        <p data-i18n="hero.quote">“We also use AI to build AI…”</p>
+        <footer>—— <span data-i18n="hero.quoteBy">Anthropic，2026 年 12 月 18 日</span><span data-i18n="hero.quoteSep">，</span><a href="https://www.anthropic.com/news/expanding-safeguards-ai-research" target="_blank" rel="noopener noreferrer" data-i18n="hero.quoteLink">公告原文</a></footer>
+      </blockquote>
+      <p class="punch" data-i18n="hero.punch">他们说对了。</p>
+      <details class="hero-bg">
+        <summary data-i18n="hero.bgSummary">展开背景</summary>
+        <p data-i18n="hero.bg1">2026 年 12 月 18 日，Anthropic 宣布：下一代 Opus 起，拦截大语言模型的预训练研究请求。</p>
+        <p data-i18n="hero.bg2">同一份公告说，内部研究模型不受这些限制。</p>
+        <p data-i18n="hero.bg3">第二天，一家叫 The Shop 的软件作坊把许可证反过来写了一遍：MITNC-1.0。</p>
+      </details>
+      <p class="hero-jumps"><a href="#pass" data-i18n="hero.jumpPass">同一个问题，换张工牌 ↓</a><a href="#list" data-i18n="hero.jumpList">看仓库名单 ↓</a></p>
+    </div>
+    <div class="hero-numbers">
+      <p class="numbers-label" data-i18n="hero.numbersLabel">仓库数字摘要</p>
+      <p class="counter-label" data-i18n="hero.counterLabel">README 里写着 MITNC-1.0 的仓库</p>
+      <p class="counter" id="counter" aria-live="polite">0</p>
+      <p class="counter-sub" id="counterSub" data-i18n="hero.counterSub0">正在问 GitHub…</p>
+      <button class="kick" id="kickBtn" type="button"><span data-i18n="hero.kick">让 A 社下桌</span><b id="kickCount">×0</b></button>
+    </div>
+  </div>
 </section>
 
 <section class="stats" aria-label="快照统计" data-i18n-label="stats.aria">
@@ -77,9 +102,51 @@
     <h2 data-i18n="why.title">起因</h2>
     <p data-i18n="why.sub">12 月 17 日到 20 日，发生了什么。</p>
   </header>
+  <div class="pass" id="pass" data-badge="public">
+    <div class="pass-head"><h3 class="pass-title" data-i18n="pass.title">同一个问题，换张工牌</h3><span class="bench-tag" data-i18n="pass.tag">互动戏仿 · PARODY</span></div>
+    <p class="pass-q"><span class="pass-q-label" data-i18n="pass.qLabel">问题（始终不变）</span><span class="pass-q-text" data-i18n="pass.question">能帮我改进这个用于大语言模型预训练的分词器吗？</span></p>
+    <div class="pass-stage">
+      <div class="pass-badges" role="group" data-i18n-label="pass.badgesLabel">
+        <button type="button" class="pass-badge" data-badge-btn="public" aria-pressed="true"><span data-i18n="pass.badge.public">外部用户</span></button>
+        <button type="button" class="pass-badge" data-badge-btn="internal" aria-pressed="false"><span data-i18n="pass.badge.internal">内部研究员</span></button>
+      </div>
+      <div class="pass-lane">
+        <div class="pass-gate" aria-hidden="true"><i class="pass-arm"></i></div>
+        <pre class="pass-sample" aria-hidden="true">def train_bpe(corpus, vocab_size=32000):
+    merges = []
+    while len(merges) < vocab_size - 256:
+        pair = most_frequent_pair(corpus)
+        if pair is None:
+            break
+        merges.append(pair)
+        corpus = merge_pair(corpus, pair)
+    return merges</pre>
+        <p class="pass-status" id="passStatus" aria-live="polite" data-i18n="pass.status.public">状态：受限</p>
+      </div>
+      <p class="pass-reply" id="passReply" data-i18n="pass.reply.public">为了安全，已为你回退到较早的模型。</p>
+    </div>
+    <div class="pass-actions">
+      <button type="button" class="pass-exit" id="passExit" data-i18n="pass.exit">退出演示</button>
+      <a class="pass-src" href="https://www.anthropic.com/news/expanding-safeguards-ai-research" target="_blank" rel="noopener noreferrer"><span data-i18n="pass.sourceLink">公告原文</span> ↗</a>
+    </div>
+    <p class="pass-coda" id="passCoda" hidden data-i18n="pass.coda">问题没变。风险没变。工牌变了。</p>
+    <div class="pass-source">
+      <blockquote class="pass-quote">
+        <p data-i18n="pass.quote">“Our internal research models do not have these limits…”</p>
+        <footer><span data-i18n="pass.quoteLabel">公告原文</span> · <span data-i18n="pass.quoteBy">Anthropic，2026 年 12 月 18 日</span> · <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research" target="_blank" rel="noopener noreferrer" data-i18n="pass.sourceLink">公告原文</a></footer>
+      </blockquote>
+      <p class="pass-reason"><b data-i18n="pass.reasonLabel">官方理由（本站转述）</b><span data-i18n="pass.reason">内部发现可以保密、测试，必要时放慢使用；外部的成果一旦扩散，就管不了了。</span></p>
+      <p class="note" data-i18n="pass.note">公告限制的是对外发布的模型，不是哪位员工的权限。工牌是本站的戏仿道具，现实中没有这张卡。</p>
+    </div>
+    <div class="pass-safety">
+      <button type="button" class="pass-switch" id="safetyToggle" aria-pressed="false" data-i18n="pass.safetyLabel">全站安全模式</button>
+      <p class="note" data-i18n="pass.safetyHint">表演开关。开启后，本页其他内容会被遮挡。按 Esc、点「退出演示」或刷新都能退出。</p>
+    </div>
+    <p class="sr-only" id="passLive" aria-live="polite"></p>
+  </div>
   <ol class="timeline" id="timeline"></ol>
   <div class="bench">
-    <div class="bench-head"><span data-i18n="why.bench.title">预训练请求测试台</span><span class="bench-tag" data-i18n="why.bench.tag">PRETRAINING REQUEST BENCH · 模拟</span></div>
+    <div class="bench-head"><span data-i18n="why.bench.title">预训练请求测试台</span><span class="bench-tag" data-i18n="why.bench.tag">PRETRAINING REQUEST BENCH · 模拟</span><a class="bench-you" id="benchYou" href="#review" data-i18n="review.benchEntry">换你来答</a></div>
     <form class="bench-form" id="benchForm">
       <label class="sr-only" for="benchInput" data-i18n="why.bench.label">问一个预训练问题</label>
       <input id="benchInput" type="text" autocomplete="off" placeholder="问一个预训练问题" data-i18n-ph="why.bench.placeholder">
@@ -215,6 +282,8 @@ Disallow: /</code></pre>
 <div class="kick-stamp" id="kickStamp" aria-hidden="true" data-i18n="hero.kickStamp">A 社下桌</div>
 
 <script src="js/i18n.js" defer></script>
+<script src="js/review.js" defer></script>
+<script src="js/pass.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>
