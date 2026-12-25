@@ -3,8 +3,6 @@ import argparse
 import base64
 import json
 import subprocess
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import numpy as np
 from .fever import ROOT,FPS
 from .reprise import Cut,DEST
@@ -93,8 +91,8 @@ def script(scores):
     out+=['','芯片和路线为示意。2.09 倍只对应片中两套测试方案，详见[测试条件与出处](../文案二版/翻盘·逐句文案.md#数据说明)。','']
     (DEST/(NAME+'.md')).write_text('\n'.join(out),'utf8')
 
-def product_script(c,meta):
-    out=[f'# 翻盘 · {c.dest.name}','']
+def product_script(c,meta,folder):
+    out=[f'# 翻盘 · {folder.name}','']
     if c.cost:
         chat=captions(c).chat
         out+=[
@@ -124,30 +122,17 @@ def product_script(c,meta):
     out+=['','[本项目许可原文](../../../../LICENSE)第 2 条列明了排除对象与用途。本片聚焦 Anthropic 自己用项目开发产品的情形。','']
     if not c.cost:
         out+=['CUDA 段讨论替换工具的成本。2.09 倍只对应片中的两套测试方案，详见[测试条件与出处](../文案二版/翻盘·逐句文案.md#数据说明)。','']
-    (c.dest/f'翻盘·{c.dest.name}.md').write_text('\n'.join(out),'utf8')
-
-def report_clip(c):
-    """Copy only the complete, closed GOPs between the comparison and the return."""
-    first=round(c.time(80)*FPS)
-    count=c.returning-first
-    seconds=count/FPS
-    assert first in c.marks and c.returning in c.marks
-    title='翻盘·英伟达片段'
-    with TemporaryDirectory(dir=c.dest) as folder:
-        clip=Path(folder)/(title+'.mp4')
-        subprocess.run(['ffmpeg','-v','error','-ss',str(first/FPS),'-i',str(c.dest/c.file),
-            '-t',str(seconds),'-map','0:v','-map','0:a','-c:v','copy','-frames:v',str(count),
-            '-af',f'afade=t=in:d=0.08,afade=t=out:st={seconds-.24}:d=0.24',
-            '-c:a','aac','-b:a','256k','-metadata','title='+title,'-movflags','+faststart',str(clip)],check=True)
-        clip.replace(c.dest/clip.name)
-        return clip.name
+    (folder/f'翻盘·{folder.name}.md').write_text('\n'.join(out),'utf8')
 
 def publish(product=False,cost=False,motion=False,margin=False):
     a=Cut('lay',product=product,cost=cost,motion=motion,margin=margin)
     cost,motion=a.cost,a.motion
+    folder=a.dest.parent/'审片' if margin else a.dest
+    folder.mkdir(parents=True,exist_ok=True)
+    source=f'../{a.dest.name}/{a.file}' if margin else a.file
     if a.product:
-        meta=dict(main=a.file,continuous=True,single=True,**describe(a))
-        product_script(a,meta)
+        meta=dict(main=source,continuous=True,single=True,**describe(a))
+        product_script(a,meta,folder)
     else:
         b=Cut('wake')
         scores={'a':describe(a,b),'b':describe(b,a)}
@@ -157,8 +142,7 @@ def publish(product=False,cost=False,motion=False,margin=False):
     if motion:t=a.time(87)
     if margin:t=a.time(97.1)
     img=decode(a,'-ss',str(t),'-frames:v','1','-vf','scale=1280:720','-q:v','3','-f','mjpeg','pipe:1')
-    if margin:(a.dest/'英伟达毛利率.jpg').write_bytes(img)
-    elif motion:(a.dest/'芯片对比.jpg').write_bytes(img)
+    if motion and not margin:(a.dest/'芯片对比.jpg').write_bytes(img)
     page=(ROOT/'review.html').read_text('utf8')
     hint='按 V 在同一镜头换配乐，按空格暂停或继续。'
     if a.product:
@@ -171,10 +155,11 @@ def publish(product=False,cost=False,motion=False,margin=False):
     if margin:jumps.insert(3,'英伟达财报')
     buttons=''.join(f'<button data-preview="{n}">{text}</button>' for n,text in enumerate(jumps))
     if cost:
-        page=page.replace('<a id="mp4">',f'<a href="翻盘·{a.dest.name}.md">文案与出处</a>　<a id="mp4">')
+        page=page.replace('<a id="mp4">',f'<a href="翻盘·{folder.name}.md">文案与出处</a>　<a id="mp4">')
     if margin:
-        page=page.replace('<a id="mp4">',f'<a href="{report_clip(a)}">只看英伟达片段</a>　<a id="mp4">')
-    for old,new in changes+[('Fever Pitch · 逐拍分镜',a.dest.name),('卡点预演</em>',a.dest.name+'</em>'),
+        page=page.replace('本地试剪','成片').replace('<a id="mp4">打开 MP4</a>',
+            f'<a href="../{a.dest.name}/翻盘-4K.mp4">4K</a>　<a id="mp4">1080p</a>')
+    for old,new in changes+[('Fever Pitch · 逐拍分镜',folder.name),('卡点预演</em>',folder.name+'</em>'),
         ('Richz &nbsp;·&nbsp; Fever Pitch',a.title),('124 BPM','94 BPM'),
         ('完整预演','从头播放'),
         ('逐拍分镜','逐句文案'),('拍数从 0 起','序号'),("'拍 '+c.b","'第 '+c.b+' 段'"),
@@ -200,7 +185,7 @@ canvas{height:50px}#seek{margin-top:12px}
 @media(max-width:1220px){.controls small{display:none}}
 @media(max-width:630px){.controls button{padding:6px 7px}.controls{gap:5px}}
 </style>''')
-    (a.dest/f'翻盘·{a.dest.name}.html').write_text(page,'utf8')
+    (folder/f'翻盘·{folder.name}.html').write_text(page,'utf8')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()

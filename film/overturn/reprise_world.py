@@ -39,8 +39,8 @@ class Captions:
     ending:tuple
     chapters:tuple
 
-    def panel(self,b):
-        return take_titles.panel(b,self.chat)
+    def panel(self,b,scale=1):
+        return take_titles.panel(b,self.chat,scale)
 
     def labels(self,pixels,b):
         if b<4.:
@@ -194,8 +194,8 @@ def finale(u,screen,steps,b=None):
 
 class Picture(Take):
     camera=staticmethod(crossing.flight)
-    def __init__(self,cut,plates,scale=1.5):
-        super().__init__(scale,titles=captions(cut))
+    def __init__(self,cut,plates,scale=1.5,*,output_scale=1):
+        super().__init__(scale,titles=captions(cut),output_scale=output_scale)
         self.cut=cut
         self.plates=plates
         self.steps=atlas()
@@ -214,8 +214,8 @@ class Picture(Take):
 
     def image(self,params):
         a=self.gpu.still(**params)
-        if a.shape[1]==1920:return a
-        return cv2.resize(a,(1920,1080),interpolation=cv2.INTER_AREA)
+        if a.shape[1]==self.output_size[0]:return a
+        return cv2.resize(a,self.output_size,interpolation=cv2.INTER_AREA)
 
     def recall(self,i):
         c=self.cut
@@ -226,6 +226,7 @@ class Picture(Take):
             path=self.plates/f'{1248-c.hit+i}.png'
             frame=cv2.imread(str(path))
             if frame is None:raise FileNotFoundError(path)
+            if frame.shape[1::-1]!=self.output_size:raise ValueError(f'Unexpected plate resolution {path}')
             self.screen.push(cv2.cvtColor(frame,cv2.COLOR_BGR2RGBA))
         p=crossing.flight(0.,self.screen)
         start=np.array([0.,5.36,8.14,0.,.369,8.,2.171,0.,.789,.002])

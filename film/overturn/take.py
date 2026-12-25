@@ -19,10 +19,12 @@ FRAMES=[frame(b) for b in MARKS]
 
 class Picture:
     camera=staticmethod(flight)
-    def __init__(self,scale=1.5,*,titles=take_titles):
+    def __init__(self,scale=1.5,*,titles=take_titles,output_scale=1):
         self.titles=titles
         self.gpu=Stage(int(1920*scale),int(1080*scale))
-        self.screen=Tex(1920,1080,mm=True)
+        self.output_scale=output_scale
+        self.output_size=(1920*output_scale,1080*output_scale)
+        self.screen=Tex(*self.output_size,mm=True)
         self.previous=None
 
     def ui(self,b):
@@ -34,7 +36,8 @@ class Picture:
                 b=(lo+hi)*.5
                 break
         if b!=self.previous:
-            self.screen.push(self.titles.panel(b))
+            data=self.titles.panel(b,self.output_scale) if self.output_scale!=1 else self.titles.panel(b)
+            self.screen.push(data)
             self.previous=b
 
     def frame(self,i):
@@ -56,8 +59,8 @@ class Picture:
                 if b>=stop:u=max(u,stop)
                 else:u=min(u,stop-.0001)
             a=self.gpu.still(**self.camera(u,self.screen))
-            if a.shape[1]!=1920:
-                a=cv2.resize(a,(1920,1080),interpolation=cv2.INTER_AREA)
+            if a.shape[1]!=self.output_size[0]:
+                a=cv2.resize(a,self.output_size,interpolation=cv2.INTER_AREA)
             if acc is None:acc=a
             else:cv2.addWeighted(acc,j/(j+1),a,1/(j+1),0,acc)
         return acc if clean else self.titles.labels(acc,b)

@@ -63,8 +63,8 @@ camera=track([
     [28,*keyboard(18.62)]])
 
 @lru_cache(1)
-def fee():
-    pixels=take_titles.background().copy()
+def fee(scale=1):
+    pixels=take_titles.background(scale).copy()
     surf,g=ink(pixels)
     g.grad((1176,665),(620,282),0x142e41,.61)
     g.grad((982,765),(971,1050),0x090e14,.92)
@@ -90,14 +90,14 @@ def render(movie,i):
     if not 9.<beat<23.08:
         movie.ui(18.61)
     else:
-        chat=take_titles.panel(18.61,movie.titles.chat) if beat>22.28 else None
+        chat=take_titles.panel(18.61,movie.titles.chat,movie.output_scale) if beat>22.28 else None
         if chat is None:
             if movie.previous!='invoice':
-                movie.screen.push(fee())
+                movie.screen.push(fee(movie.output_scale))
                 movie.previous='invoice'
         else:
             p=s(22.28,23.08,beat)
-            movie.screen.push(cv2.addWeighted(fee(),1.-p,chat,p,0))
+            movie.screen.push(cv2.addWeighted(fee(movie.output_scale),1.-p,chat,p,0))
             movie.previous=None
     data=crossing.flight(18.62,movie.screen)
     desk=data['layout']

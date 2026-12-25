@@ -10,9 +10,10 @@ from .animatic import caption,comparison
 from . import s
 
 @lru_cache(1)
-def background():
-    pixels,surface=canvas(1920,1080)
+def background(scale=1):
+    pixels,surface=canvas(1920*scale,1080*scale)
     c=surface.getCanvas()
+    c.scale(scale,scale)
     c.clear(0xff16202a)
     g=Print(c,1920,1080)
     g.grad((1530,620),(100,175),0x966245,.52)
@@ -32,8 +33,8 @@ class Dialogue:
     imagined:bool=False
     response_name:str='Anthropic'
 
-def panel(b,words=Dialogue()):
-    pixels=background().copy()
+def panel(b,words=Dialogue(),scale=1):
+    pixels=background(scale).copy()
     surface,g=ink(pixels)
     move=s(14.06,15.58,b)
     y=365*move
@@ -86,21 +87,21 @@ def panel(b,words=Dialogue()):
     return pixels
 
 @lru_cache(maxsize=5)
-def ramps(st,ed,color,opacity):
+def ramps(st,ed,color,opacity,w,h):
     # Store just the nonzero rows of the alpha and premultiplied RGB ramps.
-    t=np.clip((np.arange(1080)+.5-st)/(ed-st),0.,1.)*opacity
+    t=np.clip(((np.arange(h)+.5)*1080/h-st)/(ed-st),0.,1.)*opacity
     y0,y1=np.flatnonzero(t>0)[[0,-1]]
     t=t[y0:y1+1,None,None]
     ink=np.array([color>>16&255,color>>8&255,color&255,0])
-    add=cv2.repeat(np.rint(t*ink).astype('uint8'),1,1920)
+    add=cv2.repeat(np.rint(t*ink).astype('uint8'),1,w)
     coef=np.clip(np.rint(255-t*np.array([255,255,255,0])),0,255).astype('uint8')
-    return slice(y0,y1+1),cv2.repeat(coef,1,1920),add
+    return slice(y0,y1+1),cv2.repeat(coef,1,w),add
 
 def overlay(pixels):
     surface,g=ink(pixels)
     def shade(start,end,color,alpha):
         if alpha<=0:return
-        rows,atten,ink=ramps(start[1],end[1],color,alpha)
+        rows,atten,ink=ramps(start[1],end[1],color,alpha,pixels.shape[1],pixels.shape[0])
         buf=pixels[rows]
         cv2.multiply(buf,atten,buf,scale=1/255.)
         cv2.add(buf,ink,buf)

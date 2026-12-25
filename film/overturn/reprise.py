@@ -15,12 +15,12 @@ DEST=FILM/'out/翻盘/第二座长阶'
 PRODUCT_DIR=DEST.parent/'拒绝授权'
 COST_DIR=DEST.parent/'重写成本'
 MOTION_DIR=DEST.parent/'绕开我'
-MARGIN_DIR=DEST.parent/'好日子'
+RELEASE_DIR=DEST.parent/'发布'
 
-def record(folder):
+def record(folder,scale=1):
     from eclipse38.picture import Picture
     from eclipse34.titles import DROP
-    stage=Picture(1920,1080)
+    stage=Picture(1920*scale,1080*scale)
     cv2.setNumThreads(3)
     for k in range(1142,1358):
         pixels=stage.frame(k,clean=not DROP<=k<DROP+37)
@@ -36,10 +36,10 @@ class Cut:
         self.product=product or cost
         if self.product and key!='lay':raise ValueError('The product edit uses Lay Down only')
         self.dest=MOTION_DIR if motion else COST_DIR if cost else PRODUCT_DIR if product else DEST
-        if margin:self.dest=MARGIN_DIR
+        if margin:self.dest=RELEASE_DIR
         edit=self.base=Edit(key,crossing=True)
         self.key=key
-        self.file=f'翻盘·{self.dest.name}·{edit.title}.mp4'
+        self.file='翻盘-1080p.mp4' if margin else f'翻盘·{self.dest.name}·{edit.title}.mp4'
         self.title=edit.title
         self.opening=12*LAY_STEP if key=='lay' else 16*WAKE_STEP
         self.before=2*self.opening+(16*LAY_STEP if cost else 0.)
@@ -155,19 +155,20 @@ class Cut:
         strike((self.returning+self.endlen*.69)/FPS,7.98,8.005,9.89,.94)
         return music+effects*(.82 if lay else .69)
 
-    def build(self,plates,replace=False):
+    def build(self,plates,replace=False,master=False):
         from .animatic import render
         from .reprise_world import Picture
         cv2.setNumThreads(5)
-        target=self.dest/self.file
+        if master and not self.margin:raise ValueError('The 4K master uses the final margin cut')
+        target=RELEASE_DIR/'翻盘-4K.mp4' if master else self.dest/self.file
         if target.exists() and not replace:raise FileExistsError(target)
-        self.dest.mkdir(parents=True,exist_ok=True)
-        with TemporaryDirectory(dir=self.dest) as directory:
+        target.parent.mkdir(parents=True,exist_ok=True)
+        with TemporaryDirectory(dir=target.parent) as directory:
             temp=Path(directory)
             wav=temp/'mix.wav'
             write_mix(wav,self.mix(),self.title)
             gc.collect()
-            movie=Picture(self,plates)
+            movie=Picture(self,plates,scale=2 if master else 1.5,output_scale=2 if master else 1)
             render(temp/self.file,wav,movie,title=target.stem,count=self.count,
                    artist=self.base.credit,keyframes=self.marks)
             (temp/self.file).replace(target)
@@ -181,16 +182,18 @@ def main():
     version.add_argument('--cost',action='store_true',help='Framework cost example for Lay Down')
     version.add_argument('--motion',action='store_true',help='Animated subtitles and staged comparison')
     version.add_argument('--margin',action='store_true',help='NVIDIA earnings and the benchmark reversal')
+    cli.add_argument('--master',action='store_true',help='Native 4K publication master for --margin')
     cli.add_argument('--replace',action='store_true')
     args=cli.parse_args()
+    if args.master and args.name!='plates' and not args.margin:cli.error('--master requires --margin')
     if (args.product or args.cost or args.motion or args.margin) and args.name!='lay':cli.error('This version requires lay')
     if args.name=='plates':
         if not args.plates:cli.error('plates requires --plates FOLDER')
-        record(args.plates)
+        record(args.plates,2 if args.master else 1)
         return
     if args.plates:
         for key in (['lay','wake'] if args.name=='both' else [args.name]):
-            Cut(key,product=args.product,cost=args.cost,motion=args.motion,margin=args.margin).build(args.plates,args.replace)
+            Cut(key,product=args.product,cost=args.cost,motion=args.motion,margin=args.margin).build(args.plates,args.replace,args.master)
         return
     with TemporaryDirectory() as tmp:
         def run(key):
@@ -199,6 +202,7 @@ def main():
             if args.cost and key!='plates':cmd+=['--cost']
             if args.motion and key!='plates':cmd+=['--motion']
             if args.margin and key!='plates':cmd+=['--margin']
+            if args.master:cmd+=['--master']
             if args.replace:cmd+=['--replace']
             subprocess.run(cmd,check=True)
         run('plates')
