@@ -39,12 +39,26 @@ TEXT={**MIDDLE,
 TITLES={28:'写代码与运行的成本',36:'换个平台',51:'固定单用户速度',80:'同等预算下的输出量',
         84:'两套方案的对比',101.8:'不同的软件方案',115.2:'改了哪部分代码？'}
 
-def edition(original):
+# Fiscal stamp and figure stay together in the shot and the review transcript.
+GROSS_MARGIN=.748
+MARGIN_RATE=f'{GROSS_MARGIN:.1%}'
+MARGIN_HEAD='英伟达整体毛利率  ·  2027 财年第三季度'
+REPORT=90.
+QUESTION=94.25
+REBUTTAL=101.35
+CONTEXT=106.65
+EARNINGS={**TEXT,
+    92.7:('英伟达的好日子，是不是到头了？',),
+    101.8:('一次跑分，算不出下季度的毛利率',),
+    108.6:('这组对比里，只有 AMD 方案用了 GPT-Ada','英伟达显卡用上它，也能提速'),
+}
+
+def edition(original,*,margin=False):
     chat=replace(original.chat,reply='不行，MITNC 不授权给你们',
                  response_name='假如 Anthropic 回我',retort='那就让 Claude 从头写一个')
     last=('那 Anthropic 要绕开我的 MITNC 呢？','他们得重写我的整个项目吗？',
           '也许，Claude 只要另写一个功能',*CLOSING[3:])
-    return replace(original,chat=chat,lines=TEXT,demo=(),
+    return replace(original,chat=chat,lines=EARNINGS if margin else TEXT,demo=(),
                    ending=tuple((t,line) for (t,_),line in zip(original.ending,last,strict=True)),
                    chapters=CHAPTERS)
 
@@ -113,15 +127,23 @@ class Sequence:
             note(i,title,parts)
             if beat==17:continue
             add(i,cut.demo_frame(DEMO[j+1][0]) if j+1<len(DEMO) else cut.demo1,parts,'',10)
+        timing={92.7:QUESTION,101.8:REBUTTAL,108.6:CONTEXT} if cut.margin else {}
+        labels={**TITLES,92.7:'好日子到头了？',101.8:'跑分能预测毛利率吗？',
+                108.6:'谁用了 GPT-Ada？'} if cut.margin else TITLES
+        def cue(key):
+            # The CUDA caption settles on the lock beat.
+            return at(timing.get(key,key))-(5 if key==36 else 0)
         for b,title,detail in script_notes(words.lines):
-            if 18.62<=b<123.5:note(at(b)-(5 if b==36 else 0),TITLES.get(b,title),(detail,))
+            if cut.margin and b==92.7:
+                note(at(REPORT),'英伟达财报',(MARGIN_HEAD,MARGIN_RATE))
+            if 18.62<=b<123.5:note(cue(b),labels.get(b,title),(detail,))
         for key,stop,style in [(18.62,28,''),(28,36,''),(36,42,'gate'),(42,51,''),
                                (51,59.1,''),(92.7,100,'question'),(101.8,108.6,''),
                                (108.6,115.2,'accent'),(115.2,123.5,'')]:
-            # Lead the shutter by five frames so CUDA settles on the lock beat.
-            add(at(key)-(5 if key==36 else 0),at(stop)-(5 if stop==36 else 0),TEXT[key],style)
+            add(cue(key),cue(stop),words.lines[key],style)
         self.kernel=[at(v) for v in (59.1,67.1,73.3,80)]
-        self.scores=[at(v) for v in (80,82,84,92.7)]
+        self.scores=[at(v) for v in (80,82,84,REPORT if cut.margin else 92.7)]
+        self.report=(at(REPORT),at(100)) if cut.margin else None
         end=[cut.returning+round(u*cut.endlen) for u,_ in words.ending]
         for j,((_,text),key) in enumerate(zip(words.ending,words.chapters,strict=True)):
             pair=j in (4,6)
@@ -149,6 +171,10 @@ class Sequence:
         surface,g=take_titles.overlay(pixels)
         if self.scores[0]<=i<self.scores[-1]:
             self.comparison(g,i)
+        elif self.report and self.report[0]<=i<self.report[1]:
+            start,hit=self.report
+            a=1.-s(hit-4,hit,i)
+            rise(g,MARGIN_HEAD,960,124,i-start,65,'sans',IVORY,a,1520,speed=1.22)
         elif self.kernel[0]<=i<self.kernel[-1]:
             code,step1,step2,stop=self.kernel
             u=s(step1-8,step1+1,i)

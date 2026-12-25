@@ -15,6 +15,7 @@ DEST=FILM/'out/翻盘/第二座长阶'
 PRODUCT_DIR=DEST.parent/'拒绝授权'
 COST_DIR=DEST.parent/'重写成本'
 MOTION_DIR=DEST.parent/'绕开我'
+MARGIN_DIR=DEST.parent/'好日子'
 
 def record(folder):
     from eclipse38.picture import Picture
@@ -28,12 +29,14 @@ def record(folder):
         if not ok:raise OSError(str(path))
 
 class Cut:
-    def __init__(self,key,*,product=False,cost=False,motion=False):
-        self.motion=motion
+    def __init__(self,key,*,product=False,cost=False,motion=False,margin=False):
+        self.margin=margin
+        self.motion=motion=motion or margin
         self.cost=cost=cost or motion
         self.product=product or cost
         if self.product and key!='lay':raise ValueError('The product edit uses Lay Down only')
         self.dest=MOTION_DIR if motion else COST_DIR if cost else PRODUCT_DIR if product else DEST
+        if margin:self.dest=MARGIN_DIR
         edit=self.base=Edit(key,crossing=True)
         self.key=key
         self.file=f'翻盘·{self.dest.name}·{edit.title}.mp4'
@@ -177,16 +180,17 @@ def main():
     version.add_argument('--product',action='store_true',help='Product-use script for Lay Down')
     version.add_argument('--cost',action='store_true',help='Framework cost example for Lay Down')
     version.add_argument('--motion',action='store_true',help='Animated subtitles and staged comparison')
+    version.add_argument('--margin',action='store_true',help='NVIDIA earnings and the benchmark reversal')
     cli.add_argument('--replace',action='store_true')
     args=cli.parse_args()
-    if (args.product or args.cost or args.motion) and args.name!='lay':cli.error('This version requires lay')
+    if (args.product or args.cost or args.motion or args.margin) and args.name!='lay':cli.error('This version requires lay')
     if args.name=='plates':
         if not args.plates:cli.error('plates requires --plates FOLDER')
         record(args.plates)
         return
     if args.plates:
         for key in (['lay','wake'] if args.name=='both' else [args.name]):
-            Cut(key,product=args.product,cost=args.cost,motion=args.motion).build(args.plates,args.replace)
+            Cut(key,product=args.product,cost=args.cost,motion=args.motion,margin=args.margin).build(args.plates,args.replace)
         return
     with TemporaryDirectory() as tmp:
         def run(key):
@@ -194,6 +198,7 @@ def main():
             if args.product and key!='plates':cmd+=['--product']
             if args.cost and key!='plates':cmd+=['--cost']
             if args.motion and key!='plates':cmd+=['--motion']
+            if args.margin and key!='plates':cmd+=['--margin']
             if args.replace:cmd+=['--replace']
             subprocess.run(cmd,check=True)
         run('plates')

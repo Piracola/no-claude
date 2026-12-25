@@ -73,7 +73,7 @@ PRODUCT=Captions(
 def captions(cut):
     if cut.motion:
         from .motion_titles import edition
-        return edition(PRODUCT)
+        return edition(PRODUCT,margin=cut.margin)
     if cut.cost:
         from .rewrite_cost import CLOSING,CHAPTERS,MIDDLE
         from dataclasses import replace
@@ -206,6 +206,10 @@ class Picture(Take):
             from .motion_titles import Sequence
             from .motion_scene import camera
             self.camera=camera
+            if cut.margin:
+                from functools import partial
+                from .motion_titles import GROSS_MARGIN
+                self.camera=partial(camera,margin=GROSS_MARGIN)
             self.sequence=Sequence(cut,self.titles)
 
     def image(self,params):

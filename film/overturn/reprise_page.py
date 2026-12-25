@@ -3,6 +3,8 @@ import argparse
 import base64
 import json
 import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import numpy as np
 from .fever import ROOT,FPS
 from .reprise import Cut,DEST
@@ -67,6 +69,9 @@ def describe(c,other=None):
     accents=[c.demo0/FPS,c.time(36),c.returning/FPS]
     if c.motion:
         accents=[c.demo0/FPS,c.time(36),c.time(80),(c.returning+round(.495*c.endlen))/FPS]
+        if c.margin:
+            from .motion_titles import REPORT
+            accents.insert(3,c.time(REPORT))
     elif c.cost:accents.insert(1,c.demo_frame(17)/FPS)
     return dict(title=c.title,tempo='94 BPM' if c.key=='lay' else '111 → 109 BPM',
                 cuts=cuts,duration=c.duration,levels=np.rint(100*(rms/max(rms))**.77).astype(int).tolist(),
@@ -111,14 +116,35 @@ def product_script(c,meta):
             '约 1,100 美元是当时的 Claude API 调用费。项目还用到了已有的构建工具、文档和测试。工程师的工时、迁移、长期维护需要单独估算。这个数字不能直接当成重写其他项目的报价。','',
             '[OpenAI 的实验说明](https://openai.com/index/voyager/)提到，GPT-Ada 改写了显卡上的计算内核和多卡调度逻辑，在 AMD 和英伟达平台都做了优化。实验保留了原有平台，改动集中在跑 Kimi 的软件上。','',
             '片中的 [InferenceX 测试](https://inferencex.semianalysis.com/news/2026-12-21-kimi-k31-pro-mi355x-gpt-ada)把 Kimi K3.1-Pro 的单用户输出速度固定在每秒 571 个 token。按相同总拥有成本计算，GPT-Ada 优化的 AMD MI355X 方案的吞吐量，是当时最佳公开英伟达 GB300 NVL72 方案的 2.09 倍。这组数据不能单独得出改写代码花了多少钱或多久能回本。','']
+    if c.margin:
+        from .motion_titles import MARGIN_RATE
+        out+=['## 英伟达毛利率的口径','',
+            f'[英伟达 2027 财年第三季度财报](https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2027/default.aspx)于 2026 年 11 月 17 日发布。截至 2026 年 10 月 25 日的季度，公司按美国通用会计准则（GAAP）计算的整体毛利率为 {MARGIN_RATE}。也就是说，每 100 美元营收中，扣除营收成本后约有 {MARGIN_RATE[:-1]} 美元毛利。公司还要负担研发、销售和管理等费用。','',
+            '这个比例覆盖英伟达全部业务。单款显卡的利润率和下一季度的业绩都无法从这次 Kimi 测试中推算。','']
     out+=['','[本项目许可原文](../../../../LICENSE)第 2 条列明了排除对象与用途。本片聚焦 Anthropic 自己用项目开发产品的情形。','']
     if not c.cost:
         out+=['CUDA 段讨论替换工具的成本。2.09 倍只对应片中的两套测试方案，详见[测试条件与出处](../文案二版/翻盘·逐句文案.md#数据说明)。','']
     (c.dest/f'翻盘·{c.dest.name}.md').write_text('\n'.join(out),'utf8')
 
-def publish(product=False,cost=False,motion=False):
-    a=Cut('lay',product=product,cost=cost,motion=motion)
-    cost=a.cost
+def report_clip(c):
+    """Copy only the complete, closed GOPs between the comparison and the return."""
+    first=round(c.time(80)*FPS)
+    count=c.returning-first
+    seconds=count/FPS
+    assert first in c.marks and c.returning in c.marks
+    title='翻盘·英伟达片段'
+    with TemporaryDirectory(dir=c.dest) as folder:
+        clip=Path(folder)/(title+'.mp4')
+        subprocess.run(['ffmpeg','-v','error','-ss',str(first/FPS),'-i',str(c.dest/c.file),
+            '-t',str(seconds),'-map','0:v','-map','0:a','-c:v','copy','-frames:v',str(count),
+            '-af',f'afade=t=in:d=0.08,afade=t=out:st={seconds-.24}:d=0.24',
+            '-c:a','aac','-b:a','256k','-metadata','title='+title,'-movflags','+faststart',str(clip)],check=True)
+        clip.replace(c.dest/clip.name)
+        return clip.name
+
+def publish(product=False,cost=False,motion=False,margin=False):
+    a=Cut('lay',product=product,cost=cost,motion=motion,margin=margin)
+    cost,motion=a.cost,a.motion
     if a.product:
         meta=dict(main=a.file,continuous=True,single=True,**describe(a))
         product_script(a,meta)
@@ -129,8 +155,10 @@ def publish(product=False,cost=False,motion=False):
         meta=dict(main=a.file,dub=b.file,continuous=True,scores=scores)
     t=a.demo_frame(12.6)/FPS if cost else (a.demo0+.78*(a.demo1-a.demo0))/FPS
     if motion:t=a.time(87)
+    if margin:t=a.time(97.1)
     img=decode(a,'-ss',str(t),'-frames:v','1','-vf','scale=1280:720','-q:v','3','-f','mjpeg','pipe:1')
-    if motion:(a.dest/'芯片对比.jpg').write_bytes(img)
+    if margin:(a.dest/'英伟达毛利率.jpg').write_bytes(img)
+    elif motion:(a.dest/'芯片对比.jpg').write_bytes(img)
     page=(ROOT/'review.html').read_text('utf8')
     hint='按 V 在同一镜头换配乐，按空格暂停或继续。'
     if a.product:
@@ -140,9 +168,12 @@ def publish(product=False,cost=False,motion=False):
     changes=[] if a.product else [('同一段翻盘镜头','配乐'),('A　尾奏',a.title),('B　副歌',b.title)]
     jumps=['重写框架','调用费','CUDA 对比','回到拒绝键'] if cost else ['两座长阶','CUDA 主闸','回到拒绝键']
     if motion:jumps=['逐字上滑','CUDA 主闸','芯片对比','绕过拒绝键']
+    if margin:jumps.insert(3,'英伟达财报')
     buttons=''.join(f'<button data-preview="{n}">{text}</button>' for n,text in enumerate(jumps))
     if cost:
         page=page.replace('<a id="mp4">',f'<a href="翻盘·{a.dest.name}.md">文案与出处</a>　<a id="mp4">')
+    if margin:
+        page=page.replace('<a id="mp4">',f'<a href="{report_clip(a)}">只看英伟达片段</a>　<a id="mp4">')
     for old,new in changes+[('Fever Pitch · 逐拍分镜',a.dest.name),('卡点预演</em>',a.dest.name+'</em>'),
         ('Richz &nbsp;·&nbsp; Fever Pitch',a.title),('124 BPM','94 BPM'),
         ('完整预演','从头播放'),
@@ -177,4 +208,5 @@ if __name__=='__main__':
     group.add_argument('--product',action='store_true')
     group.add_argument('--cost',action='store_true')
     group.add_argument('--motion',action='store_true')
+    group.add_argument('--margin',action='store_true')
     publish(**vars(parser.parse_args()))

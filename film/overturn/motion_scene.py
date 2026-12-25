@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 from . import s,track,crossing
 from .objects import box
-from .crossing_world import beam,crossing as path,ENTRY,EXIT,hoop,items
+from .crossing_world import beam,crossing as path,ENTRY,EXIT,hoop,items,geometry
 from .reprise_world import finale,final_camera,set_camera
 
 def decorate(data,fn):
@@ -184,9 +184,28 @@ def detail(b,boxes,rows):
                 a=(j+.5)*pi/36+.27*k
                 box(rows,41,r*sin(a),.35+.54*r*.08,r*cos(a),r*.032,.011*(1-r/10.),.021,3,.004,0,a)
 
-def camera(b,screen):
+# Advance only the camera descent and the sign lift. Both edits reach the
+# same downbeat at 100 and use the same shutter samples through the break.
+report_clock=track([[85,85],[86,86],[88.2,89.1],[89.4,91.37],[90,92.7],
+                    [92.15,95.73],[93.9,96.95],[97.5,98.56],[99,99.27],[100,100],[101,101]])
+report_speed=report_clock.derivative()
+
+def gauge(b,rows,ratio):
+    if not 95.0<b<100.:return
+    # A single illuminated inset along the lower edge of the physical frame.
+    open_by=s(95.0,96.65,b)
+    length=7.62*open_by
+    y=1.18
+    box(rows,0,0,y,0.,length*.5,.039,.082,0,.012)
+    fill=length*ratio*s(95.77,97.37,b)
+    if fill>.005:
+        box(rows,41,(fill-length)*.5,y,.087,fill*.5,.024,.014,3)
+        box(rows,41,fill-length*.5,y,.103,.018,.058,.018,4)
+
+def camera(b,screen,*,margin=None):
     data=crossing.flight(b,screen)
     if b<30:return data
+    if margin is not None and 91.<b<107.:data['layout']=geometry(b,figure=f'{margin:.1%}')
     eye=data['eye'].copy()
     look=data['look'].copy()
     # Bank into the bypass, skim the contact plane, then pull up for the fan-out.
@@ -210,7 +229,14 @@ def camera(b,screen):
         data['lens']=data['lens']*(1-hold)+1.101*hold
         data['roll']*=1-hold
     data.update(eye=eye,look=look,focus=np.linalg.norm(eye-look))
-    def layout(solid,rows):detail(b,solid,rows)
+    def layout(solid,rows):
+        detail(b,solid,rows)
+        if margin is not None:
+            if 91.8<b<95.31:
+                # Lift the figure out of the gap in front of the packages, clear of both dies.
+                sign=solid[:,3]==45
+                solid[sign,2]+=.98*(1.-s(93.65,95.31,b))
+            gauge(b,rows,margin)
     decorate(data,layout)
     return data
 
@@ -324,4 +350,9 @@ def render(movie,i):
             return cv2.addWeighted(a,.5,b,.5,0,a)
         return movie.image(outro(u,movie.screen,movie.steps))
     q=i-(c.intro if i<c.demo0 else c.offset)
-    return movie.expose(float(c.base.position(q)),float(c.base.velocity(q)),clean=True)
+    beat=float(c.base.position(q))
+    step=float(c.base.velocity(q))
+    if c.margin and 86.<beat<100.:
+        step*=float(report_speed(beat)[0])
+        beat=float(report_clock(beat)[0])
+    return movie.expose(beat,step,clean=True)
